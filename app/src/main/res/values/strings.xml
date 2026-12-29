@@ -6,7 +6,7 @@
     <string name="next">下一条</string>
     <string name="progress_position">第 %1$d / %2$d 条</string>
     <string name="home_intro_title">欢迎使用翻译练习</string>
-    <string name="home_intro_body">1. 点击「导入文本」，粘贴内容或从文件读取。\n   每行一条，格式：中文|英文\n   例如：你好|Hello\n2. 点击「导入」，内容会保存到本地，并记录导入日期。\n3. 点击「导入日历」，有导入记录的日期会用颜色圈出。\n4. 点击某个日期，可以查看、删除当天的句子，或开始练习。\n5. 练习时点击「查看英文」显示答案，用「上一条」「下一条」切换，进度条会显示当前位置。</string>
+    <string name="home_intro_body">1. 点击「导入文本」，粘贴内容或从文件读取。\n   每行一条，格式：中文|英文\n   例如：你好|Hello\n2. 点击「导入」，内容会保存到本地并记录导入日期；新句子自动排在已有句子之后，编号接着往后延续。\n3. 点击「导入日历」，有导入记录的日期会用颜色圈出。\n4. 点击日期可查看当天的全部句子和编号；点击「删除」并确认即可删除，剩余句子编号会自动重新排列。\n5. 点击「开始练习」：点击「查看英文」显示答案，用「上一条」「下一条」切换，长按按钮可连续切换，进度条会显示当前位置。</string>
     <string name="help">使用说明</string>
     <string name="empty_date_translations_message">该日期没有可练习的内容</string>
     <string name="practice_date_title">%1$s 练习</string>

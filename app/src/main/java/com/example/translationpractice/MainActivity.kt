@@ -2,6 +2,9 @@ package com.example.translationpractice
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
 import android.widget.ImageButton
@@ -35,6 +38,9 @@ class MainActivity : AppCompatActivity() {
     private var translations: List<Translation> = emptyList()
     private var currentIndex = 0
     private var isEnglishVisible = false
+
+    private val repeatHandler = Handler(Looper.getMainLooper())
+    private val repeatRunnables = mutableListOf<Runnable>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,8 +81,8 @@ class MainActivity : AppCompatActivity() {
             isEnglishVisible = !isEnglishVisible
             renderEnglishVisibility()
         }
-        previousButton.setOnClickListener { showPreviousTranslation() }
-        nextButton.setOnClickListener { showNextTranslation() }
+        setRepeatOnHold(previousButton) { showPreviousTranslation() }
+        setRepeatOnHold(nextButton) { showNextTranslation() }
 
         chineseTextView.setOnLongClickListener {
             if (translations.isEmpty()) {
@@ -109,9 +115,57 @@ class MainActivity : AppCompatActivity() {
         outState.putBoolean(KEY_ENGLISH_VISIBLE, isEnglishVisible)
     }
 
+    override fun onPause() {
+        super.onPause()
+        repeatRunnables.forEach { repeatHandler.removeCallbacks(it) }
+        previousButton.isPressed = false
+        nextButton.isPressed = false
+    }
+
     override fun onDestroy() {
         dbHelper.close()
         super.onDestroy()
+    }
+
+    /**
+     * 单击触发一次；按住超过一小段时间后持续触发，松开或取消时停止。
+     */
+    private fun setRepeatOnHold(button: Button, action: () -> Unit) {
+        var repeated = false
+        val repeatRunnable = object : Runnable {
+            override fun run() {
+                repeated = true
+                action()
+                repeatHandler.postDelayed(this, REPEAT_INTERVAL_MS)
+            }
+        }
+        repeatRunnables += repeatRunnable
+
+        button.setOnTouchListener { view, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    repeated = false
+                    view.isPressed = true
+                    repeatHandler.postDelayed(repeatRunnable, LONG_PRESS_DELAY_MS)
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    view.isPressed = false
+                    repeatHandler.removeCallbacks(repeatRunnable)
+                    if (!repeated) {
+                        view.performClick()
+                    }
+                    true
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    view.isPressed = false
+                    repeatHandler.removeCallbacks(repeatRunnable)
+                    true
+                }
+                else -> false
+            }
+        }
+        button.setOnClickListener { action() }
     }
 
     private fun configureHeader() {
@@ -240,5 +294,7 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_PRACTICE_DATE = "practice_date"
         private const val KEY_CURRENT_INDEX = "current_index"
         private const val KEY_ENGLISH_VISIBLE = "english_visible"
+        private const val LONG_PRESS_DELAY_MS = 400L
+        private const val REPEAT_INTERVAL_MS = 150L
     }
 }
