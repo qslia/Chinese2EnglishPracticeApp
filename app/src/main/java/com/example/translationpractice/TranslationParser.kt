@@ -1,6 +1,10 @@
 package com.example.translationpractice
 
-data class Translation(val chinese: String, val english: String)
+data class Translation(
+    val chinese: String,
+    val english: String,
+    val id: Long = 0L,
+)
 
 data class ParseResult(
     val entries: List<Translation>,

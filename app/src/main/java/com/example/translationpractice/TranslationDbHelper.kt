@@ -82,24 +82,36 @@ class TranslationDbHelper(context: Context) :
         val result = mutableListOf<Translation>()
         readableDatabase.query(
             TABLE_TRANSLATIONS,
-            arrayOf(COLUMN_CHINESE, COLUMN_ENGLISH),
+            arrayOf(COLUMN_ID, COLUMN_CHINESE, COLUMN_ENGLISH),
             selection,
             selectionArgs,
             null,
             null,
             "$COLUMN_ID ASC",
         ).use { cursor ->
+            val idIndex = cursor.getColumnIndexOrThrow(COLUMN_ID)
             val chineseIndex = cursor.getColumnIndexOrThrow(COLUMN_CHINESE)
             val englishIndex = cursor.getColumnIndexOrThrow(COLUMN_ENGLISH)
             while (cursor.moveToNext()) {
                 result += Translation(
                     chinese = cursor.getString(chineseIndex),
                     english = cursor.getString(englishIndex),
+                    id = cursor.getLong(idIndex),
                 )
             }
         }
         return result
     }
+
+    /**
+     * 删除指定 id 的词条，返回是否删除成功。
+     */
+    fun deleteTranslation(id: Long): Boolean =
+        writableDatabase.delete(
+            TABLE_TRANSLATIONS,
+            "$COLUMN_ID = ?",
+            arrayOf(id.toString()),
+        ) > 0
 
     /**
      * 在一个事务中插入手动导入的词条，并记录导入日期（yyyy-MM-dd）。

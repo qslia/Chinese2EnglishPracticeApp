@@ -32,6 +32,11 @@
             android:exported="false"
             android:label="@string/import_calendar" />
 
+        <activity
+            android:name=".DateTranslationsActivity"
+            android:exported="false"
+            android:label="@string/date_list_label" />
+
     </application>
 
 </manifest>

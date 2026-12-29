@@ -8,6 +8,14 @@
     <string name="empty_translations_message">暂无翻译素材\n请检查 translations.txt</string>
     <string name="empty_date_translations_message">该日期没有可练习的内容</string>
     <string name="practice_date_title">%1$s 练习</string>
+    <string name="date_list_title">%1$s（%2$d 条）</string>
+    <string name="date_list_label">日期内容</string>
+    <string name="delete">删除</string>
+    <string name="delete_confirm_message">确定要删除这条内容吗？</string>
+    <string name="cancel">取消</string>
+    <string name="deleted">已删除</string>
+    <string name="delete_failed">删除失败</string>
+    <string name="practice_these">开始练习</string>
 
     <string name="import_text">导入文本</string>
     <string name="import_calendar">导入日历</string>

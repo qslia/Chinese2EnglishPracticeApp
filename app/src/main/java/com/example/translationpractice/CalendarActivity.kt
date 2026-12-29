@@ -152,8 +152,8 @@ class CalendarActivity : AppCompatActivity() {
                         )
                         cell.setOnClickListener {
                             startActivity(
-                                Intent(this, MainActivity::class.java)
-                                    .putExtra(MainActivity.EXTRA_PRACTICE_DATE, dateKey)
+                                Intent(this, DateTranslationsActivity::class.java)
+                                    .putExtra(DateTranslationsActivity.EXTRA_DATE, dateKey)
                             )
                         }
                     } else {
