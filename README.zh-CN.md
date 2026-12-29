@@ -1,5 +1,7 @@
 # TranslationPractice（翻译练习）
 
+<img src="screenshots/icon-rounded-512.png" width="128" alt="翻译练习应用图标">
+
 [English](README.md) | 简体中文
 
 一个使用自己的句子对练习中译英的 Android 应用。

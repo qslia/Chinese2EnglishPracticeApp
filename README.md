@@ -1,5 +1,7 @@
 # TranslationPractice
 
+<img src="screenshots/icon-rounded-512.png" width="128" alt="TranslationPractice app icon">
+
 English | [简体中文](README.zh-CN.md)
 
 An Android app for practicing Chinese-to-English translation using your own sentence pairs.
