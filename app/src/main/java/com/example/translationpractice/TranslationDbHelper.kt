@@ -102,14 +102,28 @@ class TranslationDbHelper(context: Context) :
     }
 
     /**
-     * 删除指定 id 的词条，返回是否删除成功。
+     * 删除指定 id 的词条，并把剩余词条的 id 重新按顺序编号为 1..N。
+     * 删除和重新编号在同一个事务中完成，返回是否删除成功。
      */
-    fun deleteTranslation(id: Long): Boolean =
-        writableDatabase.delete(
-            TABLE_TRANSLATIONS,
-            "$COLUMN_ID = ?",
-            arrayOf(id.toString()),
-        ) > 0
+    fun deleteTranslationAndRenumber(id: Long): Boolean {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val deleted = db.delete(
+                TABLE_TRANSLATIONS,
+                "$COLUMN_ID = ?",
+                arrayOf(id.toString()),
+            ) > 0
+            if (!deleted) {
+                return false
+            }
+            renumberIds(db)
+            db.setTransactionSuccessful()
+            return true
+        } finally {
+            db.endTransaction()
+        }
+    }
 
     /**
      * 在一个事务中插入手动导入的词条，并记录导入日期（yyyy-MM-dd）。
@@ -122,18 +136,33 @@ class TranslationDbHelper(context: Context) :
         val db = writableDatabase
         db.beginTransaction()
         try {
+            var nextId = getNextId(db)
             entries.forEach { entry ->
                 db.insertOrThrow(
                     TABLE_TRANSLATIONS,
                     null,
-                    entry.toContentValues(importDate = importDate),
+                    entry.toContentValues(importDate = importDate, id = nextId),
                 )
+                nextId += 1
             }
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
         }
         return entries.size
+    }
+
+    /**
+     * 返回下一个可用的 id：空表从 1 开始，否则接着当前最大 id 往后排。
+     */
+    private fun getNextId(db: SQLiteDatabase): Long {
+        db.rawQuery(
+            "SELECT COALESCE(MAX($COLUMN_ID), 0) FROM $TABLE_TRANSLATIONS",
+            null,
+        ).use { cursor ->
+            cursor.moveToFirst()
+            return cursor.getLong(0) + 1
+        }
     }
 
     /**
@@ -157,12 +186,17 @@ class TranslationDbHelper(context: Context) :
         return result
     }
 
-    private fun Translation.toContentValues(importDate: String?): ContentValues =
-        ContentValues().apply {
-            put(COLUMN_CHINESE, chinese)
-            put(COLUMN_ENGLISH, english)
-            put(COLUMN_IMPORT_DATE, importDate)
+    private fun Translation.toContentValues(
+        importDate: String?,
+        id: Long? = null,
+    ): ContentValues = ContentValues().apply {
+        if (id != null) {
+            put(COLUMN_ID, id)
         }
+        put(COLUMN_CHINESE, chinese)
+        put(COLUMN_ENGLISH, english)
+        put(COLUMN_IMPORT_DATE, importDate)
+    }
 
     companion object {
         private const val DB_NAME = "translations.db"

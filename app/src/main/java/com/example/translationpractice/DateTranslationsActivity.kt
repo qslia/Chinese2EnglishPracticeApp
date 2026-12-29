@@ -82,10 +82,10 @@ class DateTranslationsActivity : AppCompatActivity() {
         practiceButton.visibility = View.VISIBLE
 
         val inflater = LayoutInflater.from(this)
-        translations.forEachIndexed { index, item ->
+        translations.forEach { item ->
             val row = inflater.inflate(R.layout.item_date_translation, listContainer, false)
             row.findViewById<TextView>(R.id.itemIndexTextView).text =
-                getString(R.string.item_index_format, index + 1)
+                getString(R.string.item_index_format, item.id)
             row.findViewById<TextView>(R.id.itemChineseTextView).text = item.chinese
             row.findViewById<TextView>(R.id.itemEnglishTextView).text = item.english
             row.findViewById<Button>(R.id.itemDeleteButton).setOnClickListener {
@@ -104,7 +104,7 @@ class DateTranslationsActivity : AppCompatActivity() {
     }
 
     private fun performDelete(item: Translation) {
-        if (!dbHelper.deleteTranslation(item.id)) {
+        if (!dbHelper.deleteTranslationAndRenumber(item.id)) {
             Toast.makeText(this, R.string.delete_failed, Toast.LENGTH_SHORT).show()
             return
         }
