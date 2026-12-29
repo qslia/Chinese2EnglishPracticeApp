@@ -24,6 +24,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var nextButton: Button
     private lateinit var importButton: Button
     private lateinit var calendarButton: Button
+    private lateinit var webAdminButton: Button
     private lateinit var headerTitle: TextView
     private lateinit var backButton: ImageButton
     private lateinit var topBar: View
@@ -58,6 +59,7 @@ class MainActivity : AppCompatActivity() {
         nextButton = findViewById(R.id.nextButton)
         importButton = findViewById(R.id.importButton)
         calendarButton = findViewById(R.id.calendarButton)
+        webAdminButton = findViewById(R.id.webAdminButton)
         headerTitle = findViewById(R.id.headerTitle)
         backButton = findViewById(R.id.backButton)
         topBar = findViewById(R.id.topBar)
@@ -109,6 +111,9 @@ class MainActivity : AppCompatActivity() {
         }
         calendarButton.setOnClickListener {
             startActivity(Intent(this, CalendarActivity::class.java))
+        }
+        webAdminButton.setOnClickListener {
+            startActivity(Intent(this, WebAdminActivity::class.java))
         }
         helpButton.setOnClickListener { showHelpDialog() }
 

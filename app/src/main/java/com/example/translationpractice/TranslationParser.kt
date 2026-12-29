@@ -4,6 +4,7 @@ data class Translation(
     val chinese: String,
     val english: String,
     val id: Long = 0L,
+    val importDate: String? = null,
 )
 
 data class ParseResult(

@@ -80,7 +80,7 @@ class TranslationDbHelper(context: Context) :
         val result = mutableListOf<Translation>()
         readableDatabase.query(
             TABLE_TRANSLATIONS,
-            arrayOf(COLUMN_ID, COLUMN_CHINESE, COLUMN_ENGLISH),
+            arrayOf(COLUMN_ID, COLUMN_CHINESE, COLUMN_ENGLISH, COLUMN_IMPORT_DATE),
             selection,
             selectionArgs,
             null,
@@ -90,15 +90,43 @@ class TranslationDbHelper(context: Context) :
             val idIndex = cursor.getColumnIndexOrThrow(COLUMN_ID)
             val chineseIndex = cursor.getColumnIndexOrThrow(COLUMN_CHINESE)
             val englishIndex = cursor.getColumnIndexOrThrow(COLUMN_ENGLISH)
+            val importDateIndex = cursor.getColumnIndexOrThrow(COLUMN_IMPORT_DATE)
             while (cursor.moveToNext()) {
                 result += Translation(
                     chinese = cursor.getString(chineseIndex),
                     english = cursor.getString(englishIndex),
                     id = cursor.getLong(idIndex),
+                    importDate = if (cursor.isNull(importDateIndex)) {
+                        null
+                    } else {
+                        cursor.getString(importDateIndex)
+                    },
                 )
             }
         }
         return result
+    }
+
+    /**
+     * 修改指定 id 的中文、英文和导入日期，返回是否更新成功。
+     */
+    fun updateTranslation(
+        id: Long,
+        chinese: String,
+        english: String,
+        importDate: String,
+    ): Boolean {
+        val values = ContentValues().apply {
+            put(COLUMN_CHINESE, chinese)
+            put(COLUMN_ENGLISH, english)
+            put(COLUMN_IMPORT_DATE, importDate)
+        }
+        return writableDatabase.update(
+            TABLE_TRANSLATIONS,
+            values,
+            "$COLUMN_ID = ?",
+            arrayOf(id.toString()),
+        ) > 0
     }
 
     /**

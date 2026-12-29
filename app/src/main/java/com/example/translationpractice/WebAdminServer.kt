@@ -1,0 +1,214 @@
+package com.example.translationpractice
+
+import fi.iki.elonen.NanoHTTPD
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import java.security.MessageDigest
+
+/**
+ * 本地网页管理服务：提供网页和 JSON 接口，用于查看、添加、编辑、删除句子。
+ * 所有请求都必须携带启动时生成并写入 URL 的 token。
+ */
+class WebAdminServer(
+    hostname: String,
+    port: Int,
+    private val dbHelper: TranslationDbHelper,
+    private val token: String,
+    private val htmlPage: String,
+) : NanoHTTPD(hostname, port) {
+
+    private val dbLock = Any()
+
+    override fun serve(session: IHTTPSession): Response {
+        if (!isTokenValid(session)) {
+            return if (session.uri.startsWith("/api/")) {
+                jsonError(Response.Status.UNAUTHORIZED, "token 无效")
+            } else {
+                newFixedLengthResponse(Response.Status.UNAUTHORIZED, MIME_PLAINTEXT, "Unauthorized")
+            }
+        }
+
+        val uri = session.uri
+        return try {
+            when {
+                session.method == Method.GET && (uri == "/" || uri == "/index.html") -> {
+                    val response = newFixedLengthResponse(
+                        Response.Status.OK,
+                        "text/html; charset=utf-8",
+                        htmlPage,
+                    )
+                    response.addHeader("Cache-Control", "no-store")
+                    response
+                }
+                session.method == Method.GET && uri == "/api/translations" -> handleList()
+                session.method == Method.POST && uri == "/api/translations" -> handleCreate(session)
+                session.method == Method.PUT && TRANSLATION_ITEM_PATH.matches(uri) ->
+                    handleUpdate(session, parseId(uri))
+                session.method == Method.DELETE && TRANSLATION_ITEM_PATH.matches(uri) ->
+                    handleDelete(parseId(uri))
+                else -> jsonError(Response.Status.NOT_FOUND, "接口不存在")
+            }
+        } catch (e: ApiException) {
+            jsonError(e.status, e.message ?: "请求失败")
+        } catch (e: Exception) {
+            jsonError(Response.Status.INTERNAL_ERROR, "服务器内部错误：${e.message ?: e.javaClass.simpleName}")
+        }
+    }
+
+    fun closeDatabase() {
+        synchronized(dbLock) {
+            dbHelper.close()
+        }
+    }
+
+    private fun isTokenValid(session: IHTTPSession): Boolean {
+        val provided = session.parameters["token"]?.firstOrNull() ?: return false
+        return MessageDigest.isEqual(
+            provided.toByteArray(Charsets.UTF_8),
+            token.toByteArray(Charsets.UTF_8),
+        )
+    }
+
+    private fun handleList(): Response {
+        val entries = synchronized(dbLock) { dbHelper.getAllTranslations() }
+        val array = JSONArray()
+        entries.forEach { array.put(it.toJson()) }
+        val response = newFixedLengthResponse(Response.Status.OK, JSON_MIME, array.toString())
+        response.addHeader("Cache-Control", "no-store")
+        return response
+    }
+
+    private fun handleCreate(session: IHTTPSession): Response {
+        val input = parseInput(session)
+        val created = synchronized(dbLock) {
+            dbHelper.insertImported(
+                listOf(Translation(input.chinese, input.english)),
+                input.importDate,
+            )
+            dbHelper.getAllTranslations().maxByOrNull { it.id }
+        }
+        val body = JSONObject()
+            .put("success", true)
+            .put("entry", created?.toJson() ?: JSONObject.NULL)
+        return jsonResponse(Response.Status.OK, body)
+    }
+
+    private fun handleUpdate(session: IHTTPSession, id: Long): Response {
+        val input = parseInput(session)
+        val updated = synchronized(dbLock) {
+            dbHelper.updateTranslation(id, input.chinese, input.english, input.importDate)
+        }
+        if (!updated) {
+            throw ApiException(Response.Status.NOT_FOUND, "未找到该句子")
+        }
+        val entry = Translation(
+            chinese = input.chinese,
+            english = input.english,
+            id = id,
+            importDate = input.importDate,
+        )
+        return jsonResponse(
+            Response.Status.OK,
+            JSONObject().put("success", true).put("entry", entry.toJson()),
+        )
+    }
+
+    private fun handleDelete(id: Long): Response {
+        val deleted = synchronized(dbLock) {
+            dbHelper.deleteTranslationAndRenumber(id)
+        }
+        if (!deleted) {
+            throw ApiException(Response.Status.NOT_FOUND, "未找到该句子")
+        }
+        return jsonResponse(Response.Status.OK, JSONObject().put("success", true))
+    }
+
+    private fun parseId(uri: String): Long =
+        uri.substringAfterLast('/').toLongOrNull()
+            ?: throw ApiException(Response.Status.BAD_REQUEST, "无效的编号")
+
+    private fun parseInput(session: IHTTPSession): Input {
+        val body = readBody(session)
+        if (body.isBlank()) {
+            throw ApiException(Response.Status.BAD_REQUEST, "请求内容不能为空")
+        }
+        val json = try {
+            JSONObject(body)
+        } catch (e: JSONException) {
+            throw ApiException(Response.Status.BAD_REQUEST, "请求内容不是有效的 JSON")
+        }
+        val chinese = json.stringOrEmpty("chinese").trim()
+        val english = json.stringOrEmpty("english").trim()
+        val rawDate = json.stringOrEmpty("importDate").trim()
+        val importDate = if (rawDate.isEmpty()) DateFormats.today() else rawDate
+
+        when {
+            chinese.isEmpty() -> throw ApiException(Response.Status.BAD_REQUEST, "中文不能为空")
+            english.isEmpty() -> throw ApiException(Response.Status.BAD_REQUEST, "英文不能为空")
+            chinese.contains('\n') || chinese.contains('\r') ||
+                english.contains('\n') || english.contains('\r') ->
+                throw ApiException(Response.Status.BAD_REQUEST, "内容不能包含换行")
+            !DateFormats.isValidDate(importDate) ->
+                throw ApiException(Response.Status.BAD_REQUEST, "日期格式应为 yyyy-MM-dd")
+        }
+        return Input(chinese, english, importDate)
+    }
+
+    private fun readBody(session: IHTTPSession): String {
+        val length = session.headers["content-length"]?.toIntOrNull() ?: 0
+        if (length <= 0) {
+            return ""
+        }
+        if (length > MAX_BODY_BYTES) {
+            throw ApiException(Response.Status.BAD_REQUEST, "请求内容过大")
+        }
+        val bytes = ByteArray(length)
+        var offset = 0
+        val input = session.inputStream
+        while (offset < length) {
+            val read = input.read(bytes, offset, length - offset)
+            if (read < 0) {
+                break
+            }
+            offset += read
+        }
+        return String(bytes, 0, offset, Charsets.UTF_8)
+    }
+
+    private fun Translation.toJson(): JSONObject =
+        JSONObject()
+            .put("id", id)
+            .put("chinese", chinese)
+            .put("english", english)
+            .put("importDate", importDate.orEmpty())
+
+    private fun JSONObject.stringOrEmpty(key: String): String =
+        if (isNull(key)) "" else optString(key, "")
+
+    private fun jsonResponse(status: Response.IStatus, body: JSONObject): Response {
+        val response = newFixedLengthResponse(status, JSON_MIME, body.toString())
+        response.addHeader("Cache-Control", "no-store")
+        return response
+    }
+
+    private fun jsonError(status: Response.IStatus, message: String): Response =
+        jsonResponse(status, JSONObject().put("success", false).put("error", message))
+
+    private data class Input(
+        val chinese: String,
+        val english: String,
+        val importDate: String,
+    )
+
+    private class ApiException(
+        val status: Response.IStatus,
+        message: String,
+    ) : Exception(message)
+
+    companion object {
+        private const val JSON_MIME = "application/json; charset=utf-8"
+        private const val MAX_BODY_BYTES = 256 * 1024
+        private val TRANSLATION_ITEM_PATH = Regex("^/api/translations/\\d+$")
+    }
+}
