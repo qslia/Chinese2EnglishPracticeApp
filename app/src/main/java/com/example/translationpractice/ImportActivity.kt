@@ -19,11 +19,19 @@ class ImportActivity : AppCompatActivity() {
     private lateinit var importEditText: EditText
     private lateinit var importButton: Button
     private lateinit var pickFileButton: Button
+    private lateinit var exportButton: Button
 
     private val openDocumentLauncher =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) {
                 loadTextFromUri(uri)
+            }
+        }
+
+    private val createDocumentLauncher =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+            if (uri != null) {
+                exportTranslationsToUri(uri)
             }
         }
 
@@ -40,12 +48,14 @@ class ImportActivity : AppCompatActivity() {
         importEditText = findViewById(R.id.importEditText)
         importButton = findViewById(R.id.importButton)
         pickFileButton = findViewById(R.id.pickFileButton)
+        exportButton = findViewById(R.id.exportButton)
 
         findViewById<ImageButton>(R.id.backButton).setOnClickListener { finish() }
         importButton.setOnClickListener { importText() }
         pickFileButton.setOnClickListener {
             openDocumentLauncher.launch(arrayOf("*/*"))
         }
+        exportButton.setOnClickListener { startExport() }
     }
 
     override fun onDestroy() {
@@ -71,6 +81,58 @@ class ImportActivity : AppCompatActivity() {
             return
         }
         importEditText.setText(text)
+    }
+
+    private fun startExport() {
+        val translations = try {
+            dbHelper.getAllTranslations()
+        } catch (e: SQLiteException) {
+            Log.e(TAG, "Failed to load translations for export", e)
+            Toast.makeText(this, R.string.export_failed, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (translations.isEmpty()) {
+            Toast.makeText(this, R.string.export_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+        createDocumentLauncher.launch("TranslationPractice-${DateFormats.today()}.txt")
+    }
+
+    private fun exportTranslationsToUri(uri: Uri) {
+        val translations = try {
+            dbHelper.getAllTranslations()
+        } catch (e: SQLiteException) {
+            Log.e(TAG, "Failed to load translations for export", e)
+            Toast.makeText(this, R.string.export_failed, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (translations.isEmpty()) {
+            Toast.makeText(this, R.string.export_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val content = TranslationParser.formatForExport(translations)
+        val succeeded = try {
+            contentResolver.openOutputStream(uri, "wt")?.bufferedWriter(Charsets.UTF_8)?.use {
+                it.write(content)
+            } != null
+        } catch (e: IOException) {
+            Log.e(TAG, "Failed to write export file: $uri", e)
+            false
+        } catch (e: SecurityException) {
+            Log.e(TAG, "No permission to write export file: $uri", e)
+            false
+        }
+
+        if (succeeded) {
+            Toast.makeText(
+                this,
+                getString(R.string.export_success, translations.size),
+                Toast.LENGTH_SHORT,
+            ).show()
+        } else {
+            Toast.makeText(this, R.string.export_failed, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun importText() {

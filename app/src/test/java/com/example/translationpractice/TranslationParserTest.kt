@@ -65,4 +65,24 @@ class TranslationParserTest {
         assertTrue(result.entries.isEmpty())
         assertTrue(result.errors.isEmpty())
     }
+
+    @Test
+    fun exportedTextRoundTripsThroughParser() {
+        val entries = listOf(
+            Translation("你好", "Hello"),
+            Translation("谢谢", "Thank you"),
+        )
+
+        val text = TranslationParser.formatForExport(entries)
+
+        assertEquals("你好|Hello\n谢谢|Thank you\n", text)
+        val parsed = TranslationParser.parse(text)
+        assertTrue(parsed.errors.isEmpty())
+        assertEquals(entries, parsed.entries)
+    }
+
+    @Test
+    fun exportOfEmptyListIsEmptyText() {
+        assertEquals("", TranslationParser.formatForExport(emptyList()))
+    }
 }

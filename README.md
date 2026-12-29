@@ -26,10 +26,11 @@ Import sentence pairs in `中文|英文` format (in the app or from a browser on
 
 ## Features
 
-- **Manual import**: paste text or read from a file.
+- **Manual import**: paste text or read from a `.txt` file (UTF-8).
   - One sentence pair per line, format: `中文|英文`
   - Example: `你好|Hello`
   - Strict format validation before the import is saved.
+- **Export / backup**: in 导入文本 tap **导出为 TXT** to save all sentences as `中文|英文` lines to a `.txt` file of your choice. Uninstalling clears local data; reinstall and use 从文件读取 + 导入 on the saved file to restore everything.
 - **Local storage**: imported entries are stored in SQLite with their import date (`yyyy-MM-dd`).
 - **Global continuous numbering**:
   - IDs start at `1`.
@@ -205,6 +206,7 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
    - Use **编辑** to change Chinese, English, or date inline, then **保存**.
    - Use **删除** and confirm in the browser dialog.
    - Tap **停止服务** on the phone screen (or tap the notification to open that screen) when finished.
+7. To back up all sentences (uninstalling clears local data), tap **导出为 TXT** on the 导入文本 screen and pick where to save the `.txt` file. After reinstalling, tap **从文件读取** on the same screen, open the file, then tap **导入** to restore.
 
 ## Web Admin Troubleshooting
 

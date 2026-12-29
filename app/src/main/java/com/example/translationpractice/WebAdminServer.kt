@@ -194,6 +194,8 @@ class WebAdminServer(
             chinese.contains('\n') || chinese.contains('\r') ||
                 english.contains('\n') || english.contains('\r') ->
                 throw ApiException(Response.Status.BAD_REQUEST, prefix + "内容不能包含换行")
+            chinese.contains('|') || english.contains('|') ->
+                throw ApiException(Response.Status.BAD_REQUEST, prefix + "内容不能包含分隔符 |")
         }
     }
 

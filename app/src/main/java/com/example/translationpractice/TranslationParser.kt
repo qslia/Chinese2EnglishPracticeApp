@@ -54,4 +54,16 @@ object TranslationParser {
 
         return ParseResult(entries, errors)
     }
+
+    /**
+     * 导出为可再次导入的文本：每行一条“中文|英文”，按传入顺序输出。
+     */
+    fun formatForExport(entries: List<Translation>): String {
+        if (entries.isEmpty()) {
+            return ""
+        }
+        return entries.joinToString(separator = "\n", postfix = "\n") {
+            "${it.chinese}|${it.english}"
+        }
+    }
 }
