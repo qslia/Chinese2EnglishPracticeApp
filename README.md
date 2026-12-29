@@ -12,6 +12,16 @@ Import sentence pairs in `中文|英文` format (in the app or from a browser on
 | --- | --- |
 | ![Home](screenshots/home.png) | ![Web admin](screenshots/webpage-admin.png) |
 
+## Download and Install
+
+- Download the latest signed APK from [GitHub Releases](https://github.com/qslia/Chinese2EnglishPracticeApp/releases/latest) (for example `TranslationPractice-v1.0.apk`).
+- Copy the APK to an Android 7.0+ phone, allow installation from unknown sources when prompted, and install it — no build tools are needed.
+- Or install over USB with adb:
+
+  ```powershell
+  adb install -r TranslationPractice-v1.0.apk
+  ```
+
 ## Features
 
 - **Manual import**: paste text or read from a file.
@@ -166,6 +176,14 @@ Requirements: Android Studio (or Android SDK + JDK 11) and a connected device/em
 ```
 
 Debug APK output: `app/build/outputs/apk/debug/app-debug.apk`
+
+Release build:
+
+```powershell
+.\gradlew.bat assembleRelease
+```
+
+Release APK output: `app/build/outputs/apk/release/app-release.apk`. It is currently signed with the local debug key so it can be installed directly and can update existing debug installs; replace the signing config with your own release keystore before publishing on an app store.
 
 Install on a connected device:
 

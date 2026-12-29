@@ -20,6 +20,9 @@ android {
 
     buildTypes {
         release {
+            // 使用本地调试密钥签名，方便直接安装和覆盖已有调试版本；
+            // 如需上架应用商店，请改为独立的发布密钥。
+            signingConfig = signingConfigs.getByName("debug")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
