@@ -1,0 +1,20 @@
+# Android Studio / IntelliJ
+*.iml
+.gradle/
+.idea/
+/build
+/captures
+local.properties
+.externalNativeBuild/
+.cxx/
+.DS_Store
+
+# 构建产物
+app/build/
+build/
+
+# Kotlin
+.kotlin/
+
+# 可选：如果你不想共享 gradle wrapper 缓存
+# gradle/wrapper/gradle-wrapper.jar 一般应该提交，不要忽略

@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">翻译练习</string>
+    <string name="show_english">查看英文</string>
+    <string name="previous">上一条</string>
+    <string name="next">下一条</string>
+    <string name="empty_translations_message">暂无翻译素材\n请检查 translations.txt</string>
+</resources>

@@ -1,0 +1,20 @@
+你好|Hello
+谢谢|Thank you
+早上好|Good morning
+晚安|Good night
+对不起|I'm sorry
+没关系|It's okay
+请问，洗手间在哪里？|Excuse me, where is the restroom?
+今天天气真好。|The weather is really nice today.
+我正在学习汉语。|I am learning Chinese.
+很高兴认识你。|Nice to meet you.
+祝你今天愉快！|Have a great day!
+这个用英语怎么说？|How do you say this in English?
+说到她的新工作，她看起来非常兴奋。| Speaking of her new job, she seems really excited.
+说到天气，明天据说要下雨。| Speaking of the weather, it's supposed to rain tomorrow.
+说到老朋友，我昨天碰见了汤姆。| Speaking of old friends, I ran into Tom yesterday.
+说到晚饭，你决定吃什么了吗？| Speaking of dinner, have you decided what to eat?
+说到旅行，你接下来想去哪里？| Speaking of travel, where do you want to go next?
+说到电影，我昨晚看了一部很棒的。| Speaking of movies, I watched a great one last night.
+说到会议，它已经被改到周五了。| Speaking of the meeting, it has been moved to Friday.
+说到你的生日，你想要什么礼物？| Speaking of your birthday, what gift do you want?
