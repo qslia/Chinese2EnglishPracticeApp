@@ -1,7 +1,39 @@
 <resources>
     <string name="app_name">翻译练习</string>
     <string name="show_english">查看英文</string>
+    <string name="hide_english">隐藏英文</string>
     <string name="previous">上一条</string>
     <string name="next">下一条</string>
     <string name="empty_translations_message">暂无翻译素材\n请检查 translations.txt</string>
+
+    <string name="import_text">导入文本</string>
+    <string name="import_calendar">导入日历</string>
+
+    <string name="import_hint">每行一条，格式：中文|英文\n例如：你好|Hello</string>
+    <string name="import_input_hint">中文|英文</string>
+    <string name="import_action">导入</string>
+    <string name="pick_file">从文件读取</string>
+    <string name="file_read_failed">读取文件失败</string>
+    <string name="navigate_back">返回</string>
+    <string name="import_empty_input">请输入要导入的文本</string>
+    <string name="import_success">成功导入 %1$d 条（%2$s）</string>
+    <string name="import_failed">导入失败，请重试</string>
+    <string name="import_format_error_title">格式错误</string>
+
+    <string name="calendar_legend">有导入记录的日期已用颜色圈出，点击可查看导入条数</string>
+    <string name="previous_month">上个月</string>
+    <string name="next_month">下个月</string>
+    <string name="month_title_format">%1$d年%2$d月</string>
+    <string name="calendar_import_toast">%1$s 导入了 %2$d 条</string>
+    <string name="calendar_imported_day_description">%1$s，导入了 %2$d 条</string>
+
+    <string-array name="calendar_weekdays">
+        <item>日</item>
+        <item>一</item>
+        <item>二</item>
+        <item>三</item>
+        <item>四</item>
+        <item>五</item>
+        <item>六</item>
+    </string-array>
 </resources>
