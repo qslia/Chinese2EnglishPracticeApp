@@ -12,8 +12,8 @@ android {
         applicationId = "com.example.translationpractice"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -23,10 +23,9 @@ android {
             // 使用本地调试密钥签名，方便直接安装和覆盖已有调试版本；
             // 如需上架应用商店，请改为独立的发布密钥。
             signingConfig = signingConfigs.getByName("debug")
-            optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
-            }
+            // 保持发布版不做 R8 优化：optimization 作用域包含 androidx/kotlin 时，
+            // 存在类被移出包且父类变为包内可见的问题（启动时 ProcessLifecycleInitializer
+            // 抛 IllegalAccessError），v1.0 的发布包因此无法启动。
         }
     }
     compileOptions {
