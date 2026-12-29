@@ -1,5 +1,7 @@
 # TranslationPractice
 
+English | [简体中文](README.zh-CN.md)
+
 An Android app for practicing Chinese-to-English translation using your own sentence pairs.
 
 Import sentence pairs in `中文|英文` format (in the app or from a browser on your computer over Wi-Fi), practice them by date, and track your position with a draggable progress bar.
