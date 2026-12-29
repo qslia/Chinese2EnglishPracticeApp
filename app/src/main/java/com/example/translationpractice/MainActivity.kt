@@ -8,7 +8,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
 import android.widget.ImageButton
-import android.widget.ProgressBar
+import android.widget.SeekBar
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -28,7 +28,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var backButton: ImageButton
     private lateinit var topBar: View
     private lateinit var progressContainer: View
-    private lateinit var progressBar: ProgressBar
+    private lateinit var progressBar: SeekBar
     private lateinit var progressTextView: TextView
     private lateinit var introScrollView: View
     private lateinit var controlsRow: View
@@ -83,6 +83,18 @@ class MainActivity : AppCompatActivity() {
         }
         setRepeatOnHold(previousButton) { showPreviousTranslation() }
         setRepeatOnHold(nextButton) { showNextTranslation() }
+
+        progressBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                if (fromUser) {
+                    selectTranslation(progress)
+                }
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
+
+            override fun onStopTrackingTouch(seekBar: SeekBar) = Unit
+        })
 
         chineseTextView.setOnLongClickListener {
             if (translations.isEmpty()) {
@@ -229,6 +241,22 @@ class MainActivity : AppCompatActivity() {
         renderCurrentTranslation()
     }
 
+    /**
+     * 拖动进度条时跳转到对应位置的词条。
+     */
+    private fun selectTranslation(index: Int) {
+        if (translations.isEmpty()) {
+            return
+        }
+        val target = index.coerceIn(0, translations.lastIndex)
+        if (target == currentIndex) {
+            return
+        }
+        currentIndex = target
+        isEnglishVisible = false
+        renderCurrentTranslation()
+    }
+
     private fun renderCurrentTranslation() {
         val item = translations[currentIndex]
         chineseTextView.text = item.chinese
@@ -239,8 +267,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderProgress() {
         progressContainer.visibility = View.VISIBLE
-        progressBar.max = translations.size
-        progressBar.setProgress(currentIndex + 1, true)
+        progressBar.max = translations.lastIndex.coerceAtLeast(0)
+        progressBar.progress = currentIndex
         progressTextView.text = getString(
             R.string.progress_position,
             currentIndex + 1,
