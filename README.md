@@ -31,6 +31,7 @@ Import sentence pairs in `中文|英文` format (in the app or from a browser on
   - Example: `你好|Hello`
   - Strict format validation before the import is saved.
 - **Export / backup**: in 导入文本 tap **导出为 TXT** to save all sentences as `中文|英文` lines to a `.txt` file of your choice. Uninstalling clears local data; reinstall and use 从文件读取 + 导入 on the saved file to restore everything.
+- **Donate**: tap **赞赏** in the header to show the author's WeChat 赞赏码.
 - **Local storage**: imported entries are stored in SQLite with their import date (`yyyy-MM-dd`).
 - **Global continuous numbering**:
   - IDs start at `1`.
@@ -62,8 +63,8 @@ Import sentence pairs in `中文|英文` format (in the app or from a browser on
 
 | Screen | Purpose |
 | --- | --- |
-| `MainActivity` | Home and practice screen (all entries or filtered by date) |
-| `ImportActivity` | Paste text or pick a file to import |
+| `MainActivity` | Home and practice screen (all entries or filtered by date); 使用说明 / 赞赏 in the header |
+| `ImportActivity` | Paste text, import from a `.txt` file, or export all sentences to `.txt` |
 | `CalendarActivity` | Month calendar showing dates with imports |
 | `DateTranslationsActivity` | List, delete, and practice entries for a selected date |
 | `WebAdminActivity` | Start/stop the local web admin server and show/copy its URL |
@@ -74,11 +75,11 @@ Import sentence pairs in `中文|英文` format (in the app or from a browser on
 app/src/main/
 ├── java/com/example/translationpractice/
 │   ├── MainActivity.kt              # Home / practice screen
-│   ├── ImportActivity.kt            # Import text or file
+│   ├── ImportActivity.kt            # Import text/file and export to .txt
 │   ├── CalendarActivity.kt          # Import calendar
 │   ├── DateTranslationsActivity.kt  # Date entry list and deletion
 │   ├── TranslationDbHelper.kt       # SQLite schema, queries, import, delete/renumber
-│   ├── TranslationParser.kt         # Translation model and line parser
+│   ├── TranslationParser.kt         # Translation model, line parser and export formatter
 │   ├── DateFormats.kt               # Date keys, formatting and validation
 │   ├── WebAdminServer.kt            # NanoHTTPD server: web page + JSON API
 │   ├── WebAdminServerManager.kt     # Server lifecycle, Wi-Fi IP, token, URL
@@ -88,7 +89,9 @@ app/src/main/
 ├── assets/
 │   └── web_admin.html               # Embedded web admin page (HTML/CSS/JS)
 └── res/
-    ├── layout/                      # Screen and list item layouts
+    ├── drawable/                    # Vector icons and adaptive icon layers (foreground/background/monochrome)
+    ├── layout/                      # Screen, dialog and list item layouts
+    ├── mipmap-*/                    # Legacy launcher icons (Android 7.x)
     └── values/                      # Strings (Chinese UI) and colors
 ```
 
@@ -123,6 +126,7 @@ Behavior and errors:
 
 - `importDate` must be a valid `yyyy-MM-dd` date and defaults to today when empty on create.
 - Batch adds validate every entry first and insert all entries in one SQLite transaction; a batch response includes `"count"`.
+- `chinese` and `english` cannot contain newlines or `|`.
 - Invalid input returns `400` with `{ "success": false, "error": "..." }` (for example `第2行：英文不能为空`).
 - Missing IDs return `404`; missing or wrong token returns `401`; unknown routes return `404`.
 
@@ -198,12 +202,14 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 ## Usage
 
 1. Open the app and tap **导入文本**.
-2. Paste lines in `中文|英文` format or tap **从文件读取** to select a text file.
+2. Paste lines in `中文|英文` format or tap **从文件读取** to select a `.txt` text file (UTF-8).
 3. Tap **导入** to save the entries with today's date.
 4. Tap **导入日历** and select a circled date to view that day's sentences.
 5. Delete unwanted sentences or tap **开始练习** to practice them.
 6. To manage entries from a computer, tap **网页管理** → **启动服务**, then open the shown URL (including the token) in a browser on the same Wi-Fi network:
    - Paste one or more `中文|英文` lines into the add box, choose a date, and tap **添加**.
+   - Or tap **从 .txt 文件读取** to load a `.txt` file (UTF-8) into the add box, then tap **添加**.
+   - Tap **导出为 .txt** to download all sentences as `中文|英文` lines (`TranslationPractice-YYYY-MM-DD.txt`).
    - Use **编辑** to change Chinese, English, or date inline, then **保存**.
    - Use **删除** and confirm in the browser dialog.
    - Tap **停止服务** on the phone screen (or tap the notification to open that screen) when finished.

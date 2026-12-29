@@ -31,6 +31,7 @@
   - 示例：`你好|Hello`
   - 保存前会严格校验格式。
 - **导出备份**：在「导入文本」页面点击「导出为 TXT」，可把全部句子按 `中文|英文` 格式保存到自选的 `.txt` 文件。卸载应用会清空本地数据；重新安装后用「从文件读取」打开该文件并点击「导入」即可恢复。
+- **赞赏**：点击顶栏的「赞赏」可打开作者的微信赞赏码。
 - **本地存储**：导入的句子保存在 SQLite 中，并记录导入日期（`yyyy-MM-dd`）。
 - **全局连续编号**：
   - 编号从 `1` 开始。
@@ -62,8 +63,8 @@
 
 | 界面 | 用途 |
 | --- | --- |
-| `MainActivity` | 首页和练习界面（全部句子或按日期筛选） |
-| `ImportActivity` | 粘贴文本或选择文件导入 |
+| `MainActivity` | 首页和练习界面（全部句子或按日期筛选）；顶栏提供「使用说明」「赞赏」 |
+| `ImportActivity` | 粘贴文本、从 `.txt` 文件导入，或把全部句子导出为 `.txt` |
 | `CalendarActivity` | 显示有导入记录的月历 |
 | `DateTranslationsActivity` | 查看、删除和练习某一天的句子 |
 | `WebAdminActivity` | 启动/停止本地网页管理服务，并显示/复制访问地址 |
@@ -74,11 +75,11 @@
 app/src/main/
 ├── java/com/example/translationpractice/
 │   ├── MainActivity.kt              # 首页 / 练习界面
-│   ├── ImportActivity.kt            # 导入文本或文件
+│   ├── ImportActivity.kt            # 导入文本/文件与导出为 .txt
 │   ├── CalendarActivity.kt          # 导入日历
 │   ├── DateTranslationsActivity.kt  # 某日句子列表与删除
 │   ├── TranslationDbHelper.kt       # SQLite 表结构、查询、导入、删除与重新编号
-│   ├── TranslationParser.kt         # 翻译数据模型与行解析
+│   ├── TranslationParser.kt         # 翻译数据模型、行解析与导出格式化
 │   ├── DateFormats.kt               # 日期键、格式化与校验
 │   ├── WebAdminServer.kt            # NanoHTTPD 服务：网页与 JSON API
 │   ├── WebAdminServerManager.kt     # 服务生命周期、Wi-Fi IP、token、访问地址
@@ -88,7 +89,9 @@ app/src/main/
 ├── assets/
 │   └── web_admin.html               # 内置网页管理页面（HTML/CSS/JS）
 └── res/
-    ├── layout/                      # 界面与列表项布局
+    ├── drawable/                    # 矢量图标与自适应图标图层（前景/背景/单色）
+    ├── layout/                      # 界面、对话框与列表项布局
+    ├── mipmap-*/                    # 旧版启动图标（Android 7.x）
     └── values/                      # 字符串（中文界面）与颜色
 ```
 
@@ -123,6 +126,7 @@ app/src/main/
 
 - `importDate` 必须是有效的 `yyyy-MM-dd` 日期；创建时留空默认使用今天。
 - 批量添加会先校验每一条，然后在同一个 SQLite 事务中全部插入；批量响应会包含 `"count"`。
+- `chinese` 和 `english` 不能包含换行或 `|`。
 - 输入无效时返回 `400` 和 `{ "success": false, "error": "..." }`（例如 `第2行：英文不能为空`）。
 - 编号不存在返回 `404`；缺少 token 或 token 错误返回 `401`；未知路径返回 `404`。
 
@@ -198,12 +202,14 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 ## 使用说明
 
 1. 打开应用，点击 **导入文本**。
-2. 粘贴 `中文|英文` 格式的多行文本，或点击 **从文件读取** 选择文本文件。
+2. 粘贴 `中文|英文` 格式的多行文本，或点击 **从文件读取** 选择 `.txt` 文本文件（UTF-8 编码）。
 3. 点击 **导入**，内容会保存并记录为今天导入。
 4. 点击 **导入日历**，选择带颜色的日期查看当天句子。
 5. 可删除不需要的句子，或点击 **开始练习** 开始练习。
 6. 如需在电脑上管理句子，点击 **网页管理** → **启动服务**，然后在同一 Wi-Fi 下的电脑浏览器中打开显示的网址（需包含 token）：
    - 在添加框中粘贴一行或多行 `中文|英文`，选择日期，点击 **添加**。
+   - 或点击 **从 .txt 文件读取**，把 `.txt` 文件（UTF-8）内容读入添加框，再点击 **添加**。
+   - 点击 **导出为 .txt** 可把全部句子按 `中文|英文` 格式下载为 `TranslationPractice-YYYY-MM-DD.txt`。
    - 点击 **编辑** 可直接修改中文、英文或日期，然后点击 **保存**。
    - 点击 **删除**，在浏览器确认框中确认。
    - 使用完毕后，在手机页面点击 **停止服务**（或点击通知打开该页面后停止）。
