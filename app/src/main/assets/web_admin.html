@@ -124,13 +124,7 @@
         gap: 12px;
         align-items: end;
     }
-    .list-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        margin-bottom: 8px;
-    }
+    .list-header { margin-bottom: 8px; }
     .list-header h2 { margin: 0; }
     .count {
         margin-left: 8px;
@@ -138,7 +132,6 @@
         font-size: 14px;
         font-weight: normal;
     }
-    #filterInput { width: 280px; max-width: 50%; }
     .message {
         min-height: 22px;
         margin: 8px 0;
@@ -184,8 +177,6 @@
     }
     @media (max-width: 760px) {
         .add-form { grid-template-columns: 1fr; }
-        .list-header { flex-direction: column; align-items: stretch; }
-        #filterInput { width: 100%; max-width: none; }
     }
 </style>
 </head>
@@ -212,7 +203,6 @@
     <section class="card">
         <div class="list-header">
             <h2>全部句子 <span id="count" class="count"></span></h2>
-            <input id="filterInput" type="search" placeholder="搜索中文、英文、日期或编号">
         </div>
         <div id="message" class="message" role="status" aria-live="polite"></div>
         <div class="table-wrap">
@@ -242,14 +232,12 @@
     var entries = [];
     var editingId = null;
     var editDraft = null;
-    var filterText = '';
     var messageTimer = null;
 
     var addForm = document.getElementById('addForm');
     var addLines = document.getElementById('addLines');
     var addDate = document.getElementById('addDate');
     var addButton = document.getElementById('addButton');
-    var filterInput = document.getElementById('filterInput');
     var tbody = document.getElementById('tbody');
     var empty = document.getElementById('empty');
     var count = document.getElementById('count');
@@ -298,19 +286,6 @@
             throw new Error((data && data.error) || ('请求失败（' + response.status + '）'));
         }
         return data;
-    }
-
-    function visibleEntries() {
-        var q = filterText.trim().toLowerCase();
-        if (!q) {
-            return entries;
-        }
-        return entries.filter(function (entry) {
-            return String(entry.id).includes(q) ||
-                (entry.importDate || '').toLowerCase().includes(q) ||
-                entry.chinese.toLowerCase().includes(q) ||
-                entry.english.toLowerCase().includes(q);
-        });
     }
 
     function createInput(value, type, onInput) {
@@ -475,15 +450,12 @@
     }
 
     function render() {
-        var visible = visibleEntries();
         tbody.replaceChildren();
-        visible.forEach(function (entry) {
+        entries.forEach(function (entry) {
             tbody.appendChild(buildRow(entry));
         });
-        empty.hidden = visible.length > 0;
-        count.textContent = filterText.trim()
-            ? ('显示 ' + visible.length + ' / 共 ' + entries.length + ' 条')
-            : ('共 ' + entries.length + ' 条');
+        empty.hidden = entries.length > 0;
+        count.textContent = '共 ' + entries.length + ' 条';
     }
 
     async function load() {
@@ -552,11 +524,6 @@
         } finally {
             addButton.disabled = false;
         }
-    });
-
-    filterInput.addEventListener('input', function () {
-        filterText = filterInput.value;
-        render();
     });
 
     addDate.value = todayString();
