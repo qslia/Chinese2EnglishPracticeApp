@@ -124,8 +124,32 @@
         gap: 12px;
         align-items: end;
     }
-    .list-header { margin-bottom: 8px; }
+    .list-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+    }
     .list-header h2 { margin: 0; }
+    .file-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+    }
+    .file-name {
+        color: var(--muted);
+        font-size: 13px;
+        overflow-wrap: anywhere;
+    }
+    .file-hint {
+        margin: 8px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+    }
     .count {
         margin-left: 8px;
         color: var(--muted);
@@ -198,11 +222,18 @@
             </label>
             <button id="addButton" type="submit" class="primary">添加</button>
         </form>
+        <div class="file-actions">
+            <button id="pickImportFileButton" type="button">从 .txt 文件读取</button>
+            <input id="importFileInput" type="file" accept=".txt,text/plain" hidden>
+            <span id="importFileName" class="file-name"></span>
+        </div>
+        <p class="file-hint">从文件读取：.txt 文本文件（UTF-8 编码），读取后请点击「添加」导入。</p>
     </section>
 
     <section class="card">
         <div class="list-header">
             <h2>全部句子 <span id="count" class="count"></span></h2>
+            <button id="exportButton" type="button">导出为 .txt</button>
         </div>
         <div id="message" class="message" role="status" aria-live="polite"></div>
         <div class="table-wrap">
@@ -242,6 +273,10 @@
     var empty = document.getElementById('empty');
     var count = document.getElementById('count');
     var message = document.getElementById('message');
+    var exportButton = document.getElementById('exportButton');
+    var pickImportFileButton = document.getElementById('pickImportFileButton');
+    var importFileInput = document.getElementById('importFileInput');
+    var importFileName = document.getElementById('importFileName');
 
     function todayString() {
         var d = new Date();
@@ -467,6 +502,58 @@
             showMessage(e.message, true);
         }
     }
+
+    async function exportTxt() {
+        try {
+            var data = await api('/api/translations');
+            entries = Array.isArray(data) ? data : [];
+            render();
+            if (entries.length === 0) {
+                showMessage('没有可导出的句子', true);
+                return;
+            }
+            var text = entries.map(function (entry) {
+                return entry.chinese + '|' + entry.english;
+            }).join('\n') + '\n';
+            var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            var url = URL.createObjectURL(blob);
+            var link = document.createElement('a');
+            link.href = url;
+            link.download = 'TranslationPractice-' + todayString() + '.txt';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+            showMessage('已导出 ' + entries.length + ' 条句子', false);
+        } catch (e) {
+            showMessage(e.message, true);
+        }
+    }
+
+    exportButton.addEventListener('click', exportTxt);
+
+    pickImportFileButton.addEventListener('click', function () {
+        importFileInput.click();
+    });
+
+    importFileInput.addEventListener('change', function () {
+        var file = importFileInput.files && importFileInput.files[0];
+        if (!file) {
+            return;
+        }
+        var reader = new FileReader();
+        reader.onload = function () {
+            addLines.value = String(reader.result || '');
+            importFileName.textContent = file.name;
+            showMessage('已读取 ' + file.name + '，请点击「添加」导入', false);
+            addLines.focus();
+        };
+        reader.onerror = function () {
+            showMessage('读取文件失败', true);
+        };
+        reader.readAsText(file, 'utf-8');
+        importFileInput.value = '';
+    });
 
     addForm.addEventListener('submit', async function (ev) {
         ev.preventDefault();

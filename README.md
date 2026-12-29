@@ -52,6 +52,7 @@ Import sentence pairs in `中文|英文` format (in the app or from a browser on
   - Adding uses the same `中文|英文` format as in-app import (one `|` separator per line). Paste multiple lines to add them as a batch; blank lines are ignored and all lines are validated before saving.
   - The add box is a multi-line text area with fixed height and scrolling; pasted lines are validated with line-numbered errors and inserted in one transaction.
   - Existing rows can be edited inline (中文/英文/日期) or deleted after a browser confirmation dialog.
+  - **Import / export `.txt`**: the add box has a 从 .txt 文件读取 button (UTF-8 text file loaded into the box, then 添加 imports it), and 导出为 .txt downloads all sentences as `中文|英文` lines (`TranslationPractice-YYYY-MM-DD.txt`).
   - All requests require the token from the URL; requests without a valid token receive `401`.
   - Runs in a foreground service with a notification, so it keeps working when the app is in the background. Tap the notification to open the control screen and stop it there.
   - Changes use the same rules as the app: new entries append after the last ID, deletes renumber remaining entries `1..N`, and the app reloads from SQLite when you return to its screens.
