@@ -4,13 +4,9 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-import android.util.Log
-import java.io.IOException
 
 class TranslationDbHelper(context: Context) :
     SQLiteOpenHelper(context.applicationContext, DB_NAME, null, DB_VERSION) {
-
-    private val appContext = context.applicationContext
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -26,40 +22,14 @@ class TranslationDbHelper(context: Context) :
         db.execSQL(
             "CREATE INDEX idx_translations_import_date ON $TABLE_TRANSLATIONS ($COLUMN_IMPORT_DATE)"
         )
-        seedFromAssets(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // 目前只有版本 1，后续升级数据库时在这里迁移。
-    }
-
-    /**
-     * 首次创建数据库时，把 assets/translations.txt 中的内置素材写入数据库。
-     * 内置素材不记录导入日期，因此不会出现在导入日历中。
-     */
-    private fun seedFromAssets(db: SQLiteDatabase) {
-        val entries = try {
-            val text = appContext.assets.open(ASSETS_TRANSLATIONS_FILE)
-                .bufferedReader()
-                .use { it.readText() }
-            TranslationParser.parse(text).entries
-        } catch (e: IOException) {
-            Log.e(TAG, "Unable to read $ASSETS_TRANSLATIONS_FILE", e)
-            emptyList()
-        }
-
-        if (entries.isEmpty()) {
-            return
-        }
-
-        db.beginTransaction()
-        try {
-            entries.forEach { entry ->
-                db.insertOrThrow(TABLE_TRANSLATIONS, null, entry.toContentValues(importDate = null))
-            }
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
+        if (oldVersion < 2) {
+            // 版本 2 移除了内置素材，清掉旧版本写入的没有导入日期的内置词条。
+            db.execSQL(
+                "DELETE FROM $TABLE_TRANSLATIONS WHERE $COLUMN_IMPORT_DATE IS NULL"
+            )
         }
     }
 
@@ -167,10 +137,8 @@ class TranslationDbHelper(context: Context) :
         }
 
     companion object {
-        private const val TAG = "TranslationDbHelper"
         private const val DB_NAME = "translations.db"
-        private const val DB_VERSION = 1
-        private const val ASSETS_TRANSLATIONS_FILE = "translations.txt"
+        private const val DB_VERSION = 2
 
         const val TABLE_TRANSLATIONS = "translations"
         const val COLUMN_ID = "id"

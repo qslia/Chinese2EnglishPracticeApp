@@ -82,8 +82,10 @@ class DateTranslationsActivity : AppCompatActivity() {
         practiceButton.visibility = View.VISIBLE
 
         val inflater = LayoutInflater.from(this)
-        translations.forEach { item ->
+        translations.forEachIndexed { index, item ->
             val row = inflater.inflate(R.layout.item_date_translation, listContainer, false)
+            row.findViewById<TextView>(R.id.itemIndexTextView).text =
+                getString(R.string.item_index_format, index + 1)
             row.findViewById<TextView>(R.id.itemChineseTextView).text = item.chinese
             row.findViewById<TextView>(R.id.itemEnglishTextView).text = item.english
             row.findViewById<Button>(R.id.itemDeleteButton).setOnClickListener {

@@ -7,6 +7,7 @@ import android.widget.Button
 import android.widget.ImageButton
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
@@ -26,6 +27,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var progressContainer: View
     private lateinit var progressBar: ProgressBar
     private lateinit var progressTextView: TextView
+    private lateinit var introScrollView: View
+    private lateinit var controlsRow: View
+    private lateinit var helpButton: TextView
 
     private var practiceDate: String? = null
     private var translations: List<Translation> = emptyList()
@@ -54,6 +58,9 @@ class MainActivity : AppCompatActivity() {
         progressContainer = findViewById(R.id.progressContainer)
         progressBar = findViewById(R.id.progressBar)
         progressTextView = findViewById(R.id.progressTextView)
+        introScrollView = findViewById(R.id.introScrollView)
+        controlsRow = findViewById(R.id.controlsRow)
+        helpButton = findViewById(R.id.helpButton)
 
         practiceDate = intent.getStringExtra(EXTRA_PRACTICE_DATE)
         configureHeader()
@@ -85,6 +92,7 @@ class MainActivity : AppCompatActivity() {
         calendarButton.setOnClickListener {
             startActivity(Intent(this, CalendarActivity::class.java))
         }
+        helpButton.setOnClickListener { showHelpDialog() }
 
         refreshTranslations()
     }
@@ -133,9 +141,20 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        introScrollView.visibility = View.GONE
+        chineseTextView.visibility = View.VISIBLE
+        controlsRow.visibility = View.VISIBLE
         currentIndex = currentIndex.coerceIn(0, translations.lastIndex)
         setControlsEnabled(true)
         renderCurrentTranslation()
+    }
+
+    private fun showHelpDialog() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.help)
+            .setMessage(R.string.home_intro_body)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     private fun showPreviousTranslation() {
@@ -193,13 +212,22 @@ class MainActivity : AppCompatActivity() {
     private fun showEmptyState() {
         currentIndex = 0
         progressContainer.visibility = View.GONE
-        chineseTextView.text = if (practiceDate != null) {
-            getString(R.string.empty_date_translations_message)
-        } else {
-            getString(R.string.empty_translations_message)
-        }
         setControlsEnabled(false)
         hideEnglish()
+
+        if (practiceDate == null) {
+            // 首页没有内容时展示使用说明。
+            introScrollView.visibility = View.VISIBLE
+            chineseTextView.visibility = View.GONE
+            englishTextView.visibility = View.GONE
+            controlsRow.visibility = View.GONE
+            return
+        }
+
+        introScrollView.visibility = View.GONE
+        chineseTextView.visibility = View.VISIBLE
+        controlsRow.visibility = View.VISIBLE
+        chineseTextView.text = getString(R.string.empty_date_translations_message)
     }
 
     private fun setControlsEnabled(enabled: Boolean) {
