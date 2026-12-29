@@ -8,6 +8,12 @@
     <string name="home_intro_title">欢迎使用翻译练习</string>
     <string name="home_intro_body">1. 点击「导入文本」，粘贴内容或从文件读取。\n   每行一条，格式：中文|英文\n   例如：你好|Hello\n2. 点击「导入」，内容会保存到本地并记录导入日期；新句子自动排在已有句子之后，编号接着往后延续。\n3. 点击「导入日历」，有导入记录的日期会用颜色圈出。\n4. 点击日期可查看当天的全部句子和编号；点击「删除」并确认即可删除，剩余句子编号会自动重新排列。\n5. 点击「开始练习」：点击「查看英文」显示答案，用「上一条」「下一条」切换，长按按钮可连续切换，也可拖动进度条快速跳到任意位置。\n6. 点击「网页管理」可开启本地网页服务，在同一 Wi-Fi 下的电脑浏览器中打开页面地址，即可添加、编辑、删除句子；服务会在后台运行，使用后请及时停止。</string>
     <string name="help">使用说明</string>
+    <string name="donate">赞赏</string>
+    <string name="donate_title">赞赏作者</string>
+    <string name="donate_message">如果这个应用对你有帮助，欢迎请作者喝杯咖啡 ☕</string>
+    <string name="donate_hint">用微信扫描二维码；同一台手机可截图后在微信「扫一扫 → 相册」中识别。</string>
+    <string name="donate_qr_description">微信赞赏码</string>
+    <string name="close">关闭</string>
     <string name="web_admin">网页管理</string>
     <string name="web_admin_running">服务运行中</string>
     <string name="web_admin_starting">正在启动…</string>

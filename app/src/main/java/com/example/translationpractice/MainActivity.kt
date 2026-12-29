@@ -34,6 +34,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var introScrollView: View
     private lateinit var controlsRow: View
     private lateinit var helpButton: TextView
+    private lateinit var donateButton: TextView
 
     private var practiceDate: String? = null
     private var translations: List<Translation> = emptyList()
@@ -69,6 +70,7 @@ class MainActivity : AppCompatActivity() {
         introScrollView = findViewById(R.id.introScrollView)
         controlsRow = findViewById(R.id.controlsRow)
         helpButton = findViewById(R.id.helpButton)
+        donateButton = findViewById(R.id.donateButton)
 
         practiceDate = intent.getStringExtra(EXTRA_PRACTICE_DATE)
         configureHeader()
@@ -116,6 +118,7 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, WebAdminActivity::class.java))
         }
         helpButton.setOnClickListener { showHelpDialog() }
+        donateButton.setOnClickListener { showDonateDialog() }
 
         refreshTranslations()
     }
@@ -225,6 +228,15 @@ class MainActivity : AppCompatActivity() {
             .setTitle(R.string.help)
             .setMessage(R.string.home_intro_body)
             .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
+
+    private fun showDonateDialog() {
+        val content = layoutInflater.inflate(R.layout.dialog_donate, null)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.donate_title)
+            .setView(content)
+            .setPositiveButton(R.string.close, null)
             .show()
     }
 

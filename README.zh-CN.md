@@ -14,12 +14,12 @@
 
 ## 下载与安装
 
-- 从 [GitHub Releases](https://github.com/qslia/Chinese2EnglishPracticeApp/releases/latest) 下载最新的已签名 APK（例如 `TranslationPractice-v1.0.1.apk`）。
+- 从 [GitHub Releases](https://github.com/qslia/Chinese2EnglishPracticeApp/releases/latest) 下载最新的已签名 APK（例如 `TranslationPractice-v1.1.0.apk`）。
 - 将 APK 复制到 Android 7.0 及以上版本的手机，按提示允许“安装未知来源应用”后直接安装，无需自行编译。
 - 也可以通过 adb 覆盖安装：
 
   ```powershell
-  adb install -r TranslationPractice-v1.0.1.apk
+  adb install -r TranslationPractice-v1.1.0.apk
   ```
 
 ## 功能
@@ -211,6 +211,14 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 - **启动失败**：手机可能未连接 Wi-Fi/热点，或 `8080`–`8089` 端口全部被占用。
 - **后台服务被停止**：部分手机厂商会激进清理后台应用；如有需要，请为本应用允许后台运行/关闭电池限制。
 - **应用里看不到修改**：离开当前页面再返回，应用会在 `onResume` 时从 SQLite 重新加载。
+
+## 支持作者
+
+如果这个应用对你有帮助，欢迎通过微信赞赏作者：
+
+<img src="screenshots/zanshangma.png" width="240" alt="微信赞赏码">
+
+应用首页顶栏的「赞赏」中也可以打开赞赏码。
 
 ## 许可证
 

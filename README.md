@@ -14,12 +14,12 @@ Import sentence pairs in `中文|英文` format (in the app or from a browser on
 
 ## Download and Install
 
-- Download the latest signed APK from [GitHub Releases](https://github.com/qslia/Chinese2EnglishPracticeApp/releases/latest) (for example `TranslationPractice-v1.0.1.apk`).
+- Download the latest signed APK from [GitHub Releases](https://github.com/qslia/Chinese2EnglishPracticeApp/releases/latest) (for example `TranslationPractice-v1.1.0.apk`).
 - Copy the APK to an Android 7.0+ phone, allow installation from unknown sources when prompted, and install it — no build tools are needed.
 - Or install over USB with adb:
 
   ```powershell
-  adb install -r TranslationPractice-v1.0.1.apk
+  adb install -r TranslationPractice-v1.1.0.apk
   ```
 
 ## Features
@@ -211,6 +211,14 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 - **Start fails**: the phone may not be connected to Wi-Fi/hotspot, or ports `8080`–`8089` may all be occupied.
 - **Service stops in the background**: some phone manufacturers aggressively kill background apps; allow background activity/battery for this app if needed.
 - **Changes not visible in the app**: leave and return to the app screen; it reloads entries from SQLite on resume.
+
+## Support
+
+If this app helps you, you can buy the author a coffee via WeChat:
+
+<img src="screenshots/zanshangma.png" width="240" alt="WeChat 赞赏码">
+
+The same QR code is available in the app via **赞赏** in the header.
 
 ## License
 
