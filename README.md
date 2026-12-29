@@ -2,7 +2,7 @@
 
 An Android app for practicing Chinese-to-English translation using your own sentence pairs.
 
-Import sentence pairs in `中文|英文` format, practice them by date, and track your position with a draggable progress bar.
+Import sentence pairs in `中文|英文` format (in the app or from a browser on your computer over Wi-Fi), practice them by date, and track your position with a draggable progress bar.
 
 ## Features
 
@@ -29,9 +29,11 @@ Import sentence pairs in `中文|英文` format, practice them by date, and trac
   - Tap 网页管理 to start an embedded HTTP server (NanoHTTPD) and show the URL with an access token.
   - Open the URL in a browser on a computer connected to the same Wi-Fi/hotspot to add, edit, and delete sentences directly in the phone's SQLite database.
   - Adding uses the same `中文|英文` format as in-app import (one `|` separator per line). Paste multiple lines to add them as a batch; blank lines are ignored and all lines are validated before saving.
+  - The add box is a multi-line text area with fixed height and scrolling; pasted lines are validated with line-numbered errors and inserted in one transaction.
+  - Existing rows can be edited inline (中文/英文/日期) or deleted after a browser confirmation dialog.
   - All requests require the token from the URL; requests without a valid token receive `401`.
-  - Runs in a foreground service with a notification, so it keeps working when the app is in the background; stop it from the app screen or notification.
-  - Changes use the same rules as the app: new entries append after the last ID, deletes ask for confirmation and renumber remaining entries `1..N`.
+  - Runs in a foreground service with a notification, so it keeps working when the app is in the background. Tap the notification to open the control screen and stop it there.
+  - Changes use the same rules as the app: new entries append after the last ID, deletes renumber remaining entries `1..N`, and the app reloads from SQLite when you return to its screens.
 - **Home guide**: when there is no content, the home screen displays usage instructions; the same guide is available anytime via the 使用说明 link in the header.
 
 ## Screens
@@ -68,19 +70,39 @@ app/src/main/
     └── values/                      # Strings (Chinese UI) and colors
 ```
 
+Unit tests live in `app/src/test/java/com/example/translationpractice/` (`TranslationParserTest`, `DateFormatsTest`, `ExampleUnitTest`).
+
 ## Web Admin API
 
-The embedded server listens on the phone's Wi-Fi IPv4 address on the first free port from `8080` to `8089`. Every request must include `?token=<token>`.
+The embedded server binds to the phone's Wi-Fi IPv4 address on the first free port from `8080` to `8089`. The full URL (including `?token=<token>`) is shown in the app after starting the service; the token is generated once with `SecureRandom` and stored in the app's private `SharedPreferences`.
+
+Every request must include `?token=<token>`.
 
 | Method | Path | Description |
 | --- | --- | --- |
-| `GET` | `/` | Web admin page |
-| `GET` | `/api/translations` | List all entries as JSON |
+| `GET` | `/` | Web admin page (HTML/CSS/JS) |
+| `GET` | `/api/translations` | List all entries as a JSON array, ordered by `id` |
 | `POST` | `/api/translations` | Add one `{ "chinese", "english", "importDate" }` or a batch `{ "entries": [{ "chinese", "english" }], "importDate" }` |
 | `PUT` | `/api/translations/{id}` | Update `{ "chinese", "english", "importDate" }` |
 | `DELETE` | `/api/translations/{id}` | Delete entry and renumber remaining IDs |
 
-`importDate` must be a valid `yyyy-MM-dd` date (defaults to today when empty on create). Invalid input returns `400` with `{ "success": false, "error": "..." }`; missing IDs return `404`; missing or wrong token returns `401`.
+Example entry returned by `GET /api/translations`:
+
+```json
+{
+  "id": 1,
+  "chinese": "你好",
+  "english": "Hello",
+  "importDate": "2026-12-29"
+}
+```
+
+Behavior and errors:
+
+- `importDate` must be a valid `yyyy-MM-dd` date and defaults to today when empty on create.
+- Batch adds validate every entry first and insert all entries in one SQLite transaction; a batch response includes `"count"`.
+- Invalid input returns `400` with `{ "success": false, "error": "..." }` (for example `第2行：英文不能为空`).
+- Missing IDs return `404`; missing or wrong token returns `401`; unknown routes return `404`.
 
 ## Tech Stack
 
@@ -91,6 +113,17 @@ The embedded server listens on the phone's Wi-Fi IPv4 address on the first free 
 - ConstraintLayout
 - NanoHTTPD (embedded local web server)
 - JUnit for unit tests
+
+## Permissions
+
+| Permission | Purpose |
+| --- | --- |
+| `INTERNET` | Serve the local web admin page and API |
+| `ACCESS_NETWORK_STATE` | Network state access for the local server |
+| `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_SPECIAL_USE` | Keep the web admin server running in the background with a notification |
+| `POST_NOTIFICATIONS` | Show the foreground service notification (Android 13+) |
+
+`WebAdminActivity` and `WebAdminService` are not exported; they are only started from within the app.
 
 ## Database
 
@@ -139,7 +172,19 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 3. Tap **导入** to save the entries with today's date.
 4. Tap **导入日历** and select a circled date to view that day's sentences.
 5. Delete unwanted sentences or tap **开始练习** to practice them.
-6. To manage entries from a computer, tap **网页管理** → **启动服务**, then open the shown URL in a browser on the same Wi-Fi network. Tap **停止服务** (or stop it from the notification) when finished.
+6. To manage entries from a computer, tap **网页管理** → **启动服务**, then open the shown URL (including the token) in a browser on the same Wi-Fi network:
+   - Paste one or more `中文|英文` lines into the add box, choose a date, and tap **添加**.
+   - Use **编辑** to change Chinese, English, or date inline, then **保存**.
+   - Use **删除** and confirm in the browser dialog.
+   - Tap **停止服务** on the phone screen (or tap the notification to open that screen) when finished.
+
+## Web Admin Troubleshooting
+
+- **Page does not open**: make sure the phone and computer are on the same Wi-Fi/hotspot and the router does not enable client isolation (AP isolation).
+- **`401` response**: the URL is missing the token or has an outdated token; copy the URL again from the phone screen.
+- **Start fails**: the phone may not be connected to Wi-Fi/hotspot, or ports `8080`–`8089` may all be occupied.
+- **Service stops in the background**: some phone manufacturers aggressively kill background apps; allow background activity/battery for this app if needed.
+- **Changes not visible in the app**: leave and return to the app screen; it reloads entries from SQLite on resume.
 
 ## License
 
