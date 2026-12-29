@@ -80,7 +80,11 @@ class WebAdminServer(
     }
 
     private fun handleCreate(session: IHTTPSession): Response {
-        val input = parseInput(session)
+        val json = parseJsonBody(session)
+        if (json.has("entries") && !json.isNull("entries")) {
+            return handleBatchCreate(json)
+        }
+        val input = parseInput(json)
         val created = synchronized(dbLock) {
             dbHelper.insertImported(
                 listOf(Translation(input.chinese, input.english)),
@@ -94,8 +98,37 @@ class WebAdminServer(
         return jsonResponse(Response.Status.OK, body)
     }
 
+    private fun handleBatchCreate(json: JSONObject): Response {
+        val array = json.optJSONArray("entries")
+            ?: throw ApiException(Response.Status.BAD_REQUEST, "entries 格式错误")
+        if (array.length() == 0) {
+            throw ApiException(Response.Status.BAD_REQUEST, "没有要添加的句子")
+        }
+        val rawDate = json.stringOrEmpty("importDate").trim()
+        val importDate = if (rawDate.isEmpty()) DateFormats.today() else rawDate
+        if (!DateFormats.isValidDate(importDate)) {
+            throw ApiException(Response.Status.BAD_REQUEST, "日期格式应为 yyyy-MM-dd")
+        }
+        val entries = mutableListOf<Translation>()
+        for (index in 0 until array.length()) {
+            val item = array.optJSONObject(index)
+                ?: throw ApiException(Response.Status.BAD_REQUEST, "第${index + 1}行：格式错误")
+            val chinese = item.stringOrEmpty("chinese").trim()
+            val english = item.stringOrEmpty("english").trim()
+            validateContent(chinese, english, "第${index + 1}行：")
+            entries += Translation(chinese, english)
+        }
+        val inserted = synchronized(dbLock) {
+            dbHelper.insertImported(entries, importDate)
+        }
+        return jsonResponse(
+            Response.Status.OK,
+            JSONObject().put("success", true).put("count", inserted),
+        )
+    }
+
     private fun handleUpdate(session: IHTTPSession, id: Long): Response {
-        val input = parseInput(session)
+        val input = parseInput(parseJsonBody(session))
         val updated = synchronized(dbLock) {
             dbHelper.updateTranslation(id, input.chinese, input.english, input.importDate)
         }
@@ -128,31 +161,40 @@ class WebAdminServer(
         uri.substringAfterLast('/').toLongOrNull()
             ?: throw ApiException(Response.Status.BAD_REQUEST, "无效的编号")
 
-    private fun parseInput(session: IHTTPSession): Input {
+    private fun parseJsonBody(session: IHTTPSession): JSONObject {
         val body = readBody(session)
         if (body.isBlank()) {
             throw ApiException(Response.Status.BAD_REQUEST, "请求内容不能为空")
         }
-        val json = try {
+        return try {
             JSONObject(body)
         } catch (e: JSONException) {
             throw ApiException(Response.Status.BAD_REQUEST, "请求内容不是有效的 JSON")
         }
+    }
+
+    private fun parseInput(json: JSONObject): Input {
         val chinese = json.stringOrEmpty("chinese").trim()
         val english = json.stringOrEmpty("english").trim()
+        validateContent(chinese, english, "")
         val rawDate = json.stringOrEmpty("importDate").trim()
         val importDate = if (rawDate.isEmpty()) DateFormats.today() else rawDate
-
-        when {
-            chinese.isEmpty() -> throw ApiException(Response.Status.BAD_REQUEST, "中文不能为空")
-            english.isEmpty() -> throw ApiException(Response.Status.BAD_REQUEST, "英文不能为空")
-            chinese.contains('\n') || chinese.contains('\r') ||
-                english.contains('\n') || english.contains('\r') ->
-                throw ApiException(Response.Status.BAD_REQUEST, "内容不能包含换行")
-            !DateFormats.isValidDate(importDate) ->
-                throw ApiException(Response.Status.BAD_REQUEST, "日期格式应为 yyyy-MM-dd")
+        if (!DateFormats.isValidDate(importDate)) {
+            throw ApiException(Response.Status.BAD_REQUEST, "日期格式应为 yyyy-MM-dd")
         }
         return Input(chinese, english, importDate)
+    }
+
+    private fun validateContent(chinese: String, english: String, prefix: String) {
+        when {
+            chinese.isEmpty() ->
+                throw ApiException(Response.Status.BAD_REQUEST, prefix + "中文不能为空")
+            english.isEmpty() ->
+                throw ApiException(Response.Status.BAD_REQUEST, prefix + "英文不能为空")
+            chinese.contains('\n') || chinese.contains('\r') ||
+                english.contains('\n') || english.contains('\r') ->
+                throw ApiException(Response.Status.BAD_REQUEST, prefix + "内容不能包含换行")
+        }
     }
 
     private fun readBody(session: IHTTPSession): String {

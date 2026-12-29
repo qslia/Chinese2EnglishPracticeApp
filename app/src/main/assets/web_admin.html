@@ -70,6 +70,25 @@
         outline: 2px solid rgba(98, 0, 238, 0.25);
         border-color: var(--primary);
     }
+    textarea {
+        padding: 8px 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-family: inherit;
+        font-size: 15px;
+        line-height: 1.5;
+        color: var(--text);
+        background: #ffffff;
+        min-width: 0;
+        min-height: 104px;
+        max-height: 260px;
+        resize: vertical;
+        overflow-y: auto;
+    }
+    textarea:focus {
+        outline: 2px solid rgba(98, 0, 238, 0.25);
+        border-color: var(--primary);
+    }
     button {
         height: 40px;
         padding: 0 16px;
@@ -101,7 +120,7 @@
     }
     .add-form {
         display: grid;
-        grid-template-columns: 1fr 1fr 170px auto;
+        grid-template-columns: 1fr 170px auto;
         gap: 12px;
         align-items: end;
     }
@@ -180,11 +199,8 @@
     <section class="card">
         <h2>添加句子</h2>
         <form id="addForm" class="add-form" autocomplete="off">
-            <label>中文
-                <input id="addChinese" type="text" placeholder="例如：你好" maxlength="2000">
-            </label>
-            <label>英文
-                <input id="addEnglish" type="text" placeholder="例如：Hello" maxlength="2000">
+            <label>句子（每行一条，格式：中文|英文）
+                <textarea id="addLines" rows="4" placeholder="每行一条，格式：中文|英文&#10;例如：你好|Hello" spellcheck="false"></textarea>
             </label>
             <label>日期
                 <input id="addDate" type="date">
@@ -230,8 +246,7 @@
     var messageTimer = null;
 
     var addForm = document.getElementById('addForm');
-    var addChinese = document.getElementById('addChinese');
-    var addEnglish = document.getElementById('addEnglish');
+    var addLines = document.getElementById('addLines');
     var addDate = document.getElementById('addDate');
     var addButton = document.getElementById('addButton');
     var filterInput = document.getElementById('filterInput');
@@ -483,13 +498,41 @@
 
     addForm.addEventListener('submit', async function (ev) {
         ev.preventDefault();
-        var chinese = addChinese.value.trim();
-        var english = addEnglish.value.trim();
-        var importDate = addDate.value;
-        if (!chinese || !english) {
-            showMessage('中文和英文不能为空', true);
+        var rawLines = addLines.value.split(/\r?\n/);
+        var parsedEntries = [];
+        for (var i = 0; i < rawLines.length; i++) {
+            var line = rawLines[i].trim();
+            if (!line) {
+                continue;
+            }
+            var lineNumber = i + 1;
+            var separatorCount = line.split('|').length - 1;
+            if (separatorCount === 0) {
+                showMessage('第' + lineNumber + '行：缺少分隔符 |', true);
+                return;
+            }
+            if (separatorCount > 1) {
+                showMessage('第' + lineNumber + '行：只能包含一个分隔符 |', true);
+                return;
+            }
+            var separatorIndex = line.indexOf('|');
+            var chinese = line.slice(0, separatorIndex).trim();
+            var english = line.slice(separatorIndex + 1).trim();
+            if (!chinese) {
+                showMessage('第' + lineNumber + '行：中文不能为空', true);
+                return;
+            }
+            if (!english) {
+                showMessage('第' + lineNumber + '行：英文不能为空', true);
+                return;
+            }
+            parsedEntries.push({ chinese: chinese, english: english });
+        }
+        if (parsedEntries.length === 0) {
+            showMessage('请输入要添加的句子', true);
             return;
         }
+        var importDate = addDate.value;
         if (!importDate) {
             showMessage('请选择日期', true);
             return;
@@ -497,15 +540,13 @@
         addButton.disabled = true;
         try {
             await api('/api/translations', 'POST', {
-                chinese: chinese,
-                english: english,
+                entries: parsedEntries,
                 importDate: importDate
             });
-            addChinese.value = '';
-            addEnglish.value = '';
-            showMessage('已添加', false);
+            addLines.value = '';
+            showMessage('已添加 ' + parsedEntries.length + ' 条', false);
             await load();
-            addChinese.focus();
+            addLines.focus();
         } catch (e) {
             showMessage(e.message, true);
         } finally {

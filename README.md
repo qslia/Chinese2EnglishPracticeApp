@@ -28,6 +28,7 @@ Import sentence pairs in `中文|英文` format, practice them by date, and trac
 - **Web admin over Wi-Fi**:
   - Tap 网页管理 to start an embedded HTTP server (NanoHTTPD) and show the URL with an access token.
   - Open the URL in a browser on a computer connected to the same Wi-Fi/hotspot to add, edit, and delete sentences directly in the phone's SQLite database.
+  - Adding uses the same `中文|英文` format as in-app import (one `|` separator per line). Paste multiple lines to add them as a batch; blank lines are ignored and all lines are validated before saving.
   - All requests require the token from the URL; requests without a valid token receive `401`.
   - Runs in a foreground service with a notification, so it keeps working when the app is in the background; stop it from the app screen or notification.
   - Changes use the same rules as the app: new entries append after the last ID, deletes ask for confirmation and renumber remaining entries `1..N`.
@@ -75,7 +76,7 @@ The embedded server listens on the phone's Wi-Fi IPv4 address on the first free 
 | --- | --- | --- |
 | `GET` | `/` | Web admin page |
 | `GET` | `/api/translations` | List all entries as JSON |
-| `POST` | `/api/translations` | Add `{ "chinese", "english", "importDate" }` |
+| `POST` | `/api/translations` | Add one `{ "chinese", "english", "importDate" }` or a batch `{ "entries": [{ "chinese", "english" }], "importDate" }` |
 | `PUT` | `/api/translations/{id}` | Update `{ "chinese", "english", "importDate" }` |
 | `DELETE` | `/api/translations/{id}` | Delete entry and renumber remaining IDs |
 
