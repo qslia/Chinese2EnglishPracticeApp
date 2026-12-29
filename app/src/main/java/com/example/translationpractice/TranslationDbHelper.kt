@@ -9,19 +9,8 @@ class TranslationDbHelper(context: Context) :
     SQLiteOpenHelper(context.applicationContext, DB_NAME, null, DB_VERSION) {
 
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL(
-            """
-            CREATE TABLE $TABLE_TRANSLATIONS (
-                $COLUMN_ID INTEGER PRIMARY KEY AUTOINCREMENT,
-                $COLUMN_CHINESE TEXT NOT NULL,
-                $COLUMN_ENGLISH TEXT NOT NULL,
-                $COLUMN_IMPORT_DATE TEXT
-            )
-            """.trimIndent()
-        )
-        db.execSQL(
-            "CREATE INDEX idx_translations_import_date ON $TABLE_TRANSLATIONS ($COLUMN_IMPORT_DATE)"
-        )
+        createTranslationsTable(db)
+        createImportDateIndex(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -31,6 +20,45 @@ class TranslationDbHelper(context: Context) :
                 "DELETE FROM $TABLE_TRANSLATIONS WHERE $COLUMN_IMPORT_DATE IS NULL"
             )
         }
+        if (oldVersion < 3) {
+            // 版本 3 重建表，把已有词条的 id 重新按顺序编号为 1..N。
+            renumberIds(db)
+        }
+    }
+
+    private fun createTranslationsTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE $TABLE_TRANSLATIONS (
+                $COLUMN_ID INTEGER PRIMARY KEY,
+                $COLUMN_CHINESE TEXT NOT NULL,
+                $COLUMN_ENGLISH TEXT NOT NULL,
+                $COLUMN_IMPORT_DATE TEXT
+            )
+            """.trimIndent()
+        )
+    }
+
+    private fun createImportDateIndex(db: SQLiteDatabase) {
+        db.execSQL(
+            "CREATE INDEX idx_translations_import_date ON $TABLE_TRANSLATIONS ($COLUMN_IMPORT_DATE)"
+        )
+    }
+
+    private fun renumberIds(db: SQLiteDatabase) {
+        val oldTable = "${TABLE_TRANSLATIONS}_old"
+        db.execSQL("ALTER TABLE $TABLE_TRANSLATIONS RENAME TO $oldTable")
+        createTranslationsTable(db)
+        db.execSQL(
+            """
+            INSERT INTO $TABLE_TRANSLATIONS ($COLUMN_CHINESE, $COLUMN_ENGLISH, $COLUMN_IMPORT_DATE)
+            SELECT $COLUMN_CHINESE, $COLUMN_ENGLISH, $COLUMN_IMPORT_DATE
+            FROM $oldTable
+            ORDER BY $COLUMN_ID ASC
+            """.trimIndent()
+        )
+        db.execSQL("DROP TABLE $oldTable")
+        createImportDateIndex(db)
     }
 
     fun getAllTranslations(): List<Translation> =
@@ -138,7 +166,7 @@ class TranslationDbHelper(context: Context) :
 
     companion object {
         private const val DB_NAME = "translations.db"
-        private const val DB_VERSION = 2
+        private const val DB_VERSION = 3
 
         const val TABLE_TRANSLATIONS = "translations"
         const val COLUMN_ID = "id"
