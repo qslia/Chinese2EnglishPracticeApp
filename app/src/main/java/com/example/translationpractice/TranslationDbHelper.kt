@@ -109,6 +109,7 @@ class TranslationDbHelper(context: Context) :
         val db = writableDatabase
         db.beginTransaction()
         try {
+            val wasContiguous = hasContiguousIds(db)
             val deleted = db.delete(
                 TABLE_TRANSLATIONS,
                 "$COLUMN_ID = ?",
@@ -117,11 +118,37 @@ class TranslationDbHelper(context: Context) :
             if (!deleted) {
                 return false
             }
-            renumberIds(db)
+            if (wasContiguous) {
+                // 常见情况：id 是 1..N，删除 k 后只需把大于 k 的 id 整体减 1。
+                // 先转成负数避免主键冲突，再减 1 转回正数。
+                db.execSQL(
+                    "UPDATE $TABLE_TRANSLATIONS SET $COLUMN_ID = -$COLUMN_ID WHERE $COLUMN_ID > ?",
+                    arrayOf(id.toString()),
+                )
+                db.execSQL(
+                    "UPDATE $TABLE_TRANSLATIONS SET $COLUMN_ID = -$COLUMN_ID - 1 WHERE $COLUMN_ID < 0"
+                )
+            } else {
+                // 兜底：id 不连续时重建表按顺序重新编号。
+                renumberIds(db)
+            }
             db.setTransactionSuccessful()
             return true
         } finally {
             db.endTransaction()
+        }
+    }
+
+    private fun hasContiguousIds(db: SQLiteDatabase): Boolean {
+        db.rawQuery(
+            "SELECT COUNT(*), COALESCE(MIN($COLUMN_ID), 0), COALESCE(MAX($COLUMN_ID), 0) FROM $TABLE_TRANSLATIONS",
+            null,
+        ).use { cursor ->
+            cursor.moveToFirst()
+            val count = cursor.getLong(0)
+            val minId = cursor.getLong(1)
+            val maxId = cursor.getLong(2)
+            return count == 0L || (minId == 1L && maxId == count)
         }
     }
 

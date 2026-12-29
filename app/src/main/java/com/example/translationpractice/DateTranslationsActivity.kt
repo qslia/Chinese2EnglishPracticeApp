@@ -23,6 +23,9 @@ class DateTranslationsActivity : AppCompatActivity() {
     private lateinit var emptyTextView: TextView
     private lateinit var practiceButton: Button
 
+    // 当前日期词条的内存缓存，删除后直接更新缓存并刷新界面，无需重新查询数据库。
+    private var cachedTranslations: List<Translation> = emptyList()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         date = intent.getStringExtra(EXTRA_DATE).orEmpty()
@@ -55,7 +58,8 @@ class DateTranslationsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        loadTranslations()
+        cachedTranslations = dbHelper.getTranslationsByDate(date)
+        renderTranslations()
     }
 
     override fun onDestroy() {
@@ -65,8 +69,8 @@ class DateTranslationsActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun loadTranslations() {
-        val translations = dbHelper.getTranslationsByDate(date)
+    private fun renderTranslations() {
+        val translations = cachedTranslations
         headerTitle.text = getString(R.string.date_list_title, date, translations.size)
         listContainer.removeAllViews()
 
@@ -108,8 +112,12 @@ class DateTranslationsActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.delete_failed, Toast.LENGTH_SHORT).show()
             return
         }
+        // 与数据库的重新编号保持一致：删除项之后的 id 全部减 1。
+        cachedTranslations = cachedTranslations
+            .filterNot { it.id == item.id }
+            .map { if (it.id > item.id) it.copy(id = it.id - 1) else it }
         Toast.makeText(this, R.string.deleted, Toast.LENGTH_SHORT).show()
-        loadTranslations()
+        renderTranslations()
     }
 
     companion object {
