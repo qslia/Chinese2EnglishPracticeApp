@@ -6,6 +6,12 @@ An Android app for practicing Chinese-to-English translation using your own sent
 
 Import sentence pairs in `中文|英文` format (in the app or from a browser on your computer over Wi-Fi), practice them by date, and track your position with a draggable progress bar.
 
+## Screenshots
+
+| Home | Web admin |
+| --- | --- |
+| ![Home](screenshots/home.png) | ![Web admin](screenshots/webpage-admin.png) |
+
 ## Features
 
 - **Manual import**: paste text or read from a file.
