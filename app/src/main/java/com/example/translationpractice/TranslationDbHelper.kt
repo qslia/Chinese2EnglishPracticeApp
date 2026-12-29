@@ -63,13 +63,28 @@ class TranslationDbHelper(context: Context) :
         }
     }
 
-    fun getAllTranslations(): List<Translation> {
+    fun getAllTranslations(): List<Translation> =
+        queryTranslations(selection = null, selectionArgs = null)
+
+    /**
+     * 只返回在 importDate（yyyy-MM-dd）当天导入的词条。
+     */
+    fun getTranslationsByDate(importDate: String): List<Translation> =
+        queryTranslations(
+            selection = "$COLUMN_IMPORT_DATE = ?",
+            selectionArgs = arrayOf(importDate),
+        )
+
+    private fun queryTranslations(
+        selection: String?,
+        selectionArgs: Array<String>?,
+    ): List<Translation> {
         val result = mutableListOf<Translation>()
         readableDatabase.query(
             TABLE_TRANSLATIONS,
             arrayOf(COLUMN_CHINESE, COLUMN_ENGLISH),
-            null,
-            null,
+            selection,
+            selectionArgs,
             null,
             null,
             "$COLUMN_ID ASC",

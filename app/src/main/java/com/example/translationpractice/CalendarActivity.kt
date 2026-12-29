@@ -1,5 +1,6 @@
 package com.example.translationpractice
 
+import android.content.Intent
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.util.TypedValue
@@ -9,7 +10,6 @@ import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import java.util.Calendar
@@ -151,11 +151,10 @@ class CalendarActivity : AppCompatActivity() {
                             count,
                         )
                         cell.setOnClickListener {
-                            Toast.makeText(
-                                this,
-                                getString(R.string.calendar_import_toast, dateKey, count),
-                                Toast.LENGTH_SHORT,
-                            ).show()
+                            startActivity(
+                                Intent(this, MainActivity::class.java)
+                                    .putExtra(MainActivity.EXTRA_PRACTICE_DATE, dateKey)
+                            )
                         }
                     } else {
                         numberView.setTextColor(primaryTextColor)

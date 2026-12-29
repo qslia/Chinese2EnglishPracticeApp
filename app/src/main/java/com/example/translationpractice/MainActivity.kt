@@ -4,6 +4,8 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
+import android.widget.ImageButton
+import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 
@@ -17,7 +19,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var previousButton: Button
     private lateinit var nextButton: Button
     private lateinit var importButton: Button
+    private lateinit var calendarButton: Button
+    private lateinit var headerTitle: TextView
+    private lateinit var backButton: ImageButton
+    private lateinit var topBar: View
+    private lateinit var progressContainer: View
+    private lateinit var progressBar: ProgressBar
+    private lateinit var progressTextView: TextView
 
+    private var practiceDate: String? = null
     private var translations: List<Translation> = emptyList()
     private var currentIndex = 0
     private var isEnglishVisible = false
@@ -37,6 +47,16 @@ class MainActivity : AppCompatActivity() {
         previousButton = findViewById(R.id.previousButton)
         nextButton = findViewById(R.id.nextButton)
         importButton = findViewById(R.id.importButton)
+        calendarButton = findViewById(R.id.calendarButton)
+        headerTitle = findViewById(R.id.headerTitle)
+        backButton = findViewById(R.id.backButton)
+        topBar = findViewById(R.id.topBar)
+        progressContainer = findViewById(R.id.progressContainer)
+        progressBar = findViewById(R.id.progressBar)
+        progressTextView = findViewById(R.id.progressTextView)
+
+        practiceDate = intent.getStringExtra(EXTRA_PRACTICE_DATE)
+        configureHeader()
 
         currentIndex = savedInstanceState?.getInt(KEY_CURRENT_INDEX, 0) ?: 0
         isEnglishVisible = savedInstanceState?.getBoolean(KEY_ENGLISH_VISIBLE, false) ?: false
@@ -62,6 +82,9 @@ class MainActivity : AppCompatActivity() {
         importButton.setOnClickListener {
             startActivity(Intent(this, ImportActivity::class.java))
         }
+        calendarButton.setOnClickListener {
+            startActivity(Intent(this, CalendarActivity::class.java))
+        }
 
         refreshTranslations()
     }
@@ -83,8 +106,27 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    private fun configureHeader() {
+        val date = practiceDate
+        if (date != null) {
+            headerTitle.text = getString(R.string.practice_date_title, date)
+            backButton.visibility = View.VISIBLE
+            backButton.setOnClickListener { finish() }
+            topBar.visibility = View.GONE
+        } else {
+            headerTitle.setText(R.string.app_name)
+            backButton.visibility = View.GONE
+            topBar.visibility = View.VISIBLE
+        }
+    }
+
     private fun refreshTranslations() {
-        translations = dbHelper.getAllTranslations()
+        val date = practiceDate
+        translations = if (date != null) {
+            dbHelper.getTranslationsByDate(date)
+        } else {
+            dbHelper.getAllTranslations()
+        }
 
         if (translations.isEmpty()) {
             showEmptyState()
@@ -119,6 +161,18 @@ class MainActivity : AppCompatActivity() {
         chineseTextView.text = item.chinese
         englishTextView.text = item.english
         renderEnglishVisibility()
+        renderProgress()
+    }
+
+    private fun renderProgress() {
+        progressContainer.visibility = View.VISIBLE
+        progressBar.max = translations.size
+        progressBar.setProgress(currentIndex + 1, true)
+        progressTextView.text = getString(
+            R.string.progress_position,
+            currentIndex + 1,
+            translations.size,
+        )
     }
 
     private fun renderEnglishVisibility() {
@@ -138,7 +192,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun showEmptyState() {
         currentIndex = 0
-        chineseTextView.text = getString(R.string.empty_translations_message)
+        progressContainer.visibility = View.GONE
+        chineseTextView.text = if (practiceDate != null) {
+            getString(R.string.empty_date_translations_message)
+        } else {
+            getString(R.string.empty_translations_message)
+        }
         setControlsEnabled(false)
         hideEnglish()
     }
@@ -150,6 +209,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
+        const val EXTRA_PRACTICE_DATE = "practice_date"
         private const val KEY_CURRENT_INDEX = "current_index"
         private const val KEY_ENGLISH_VISIBLE = "english_visible"
     }
