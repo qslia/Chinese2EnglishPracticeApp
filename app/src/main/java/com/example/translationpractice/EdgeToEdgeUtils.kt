@@ -1,7 +1,6 @@
 package com.example.translationpractice
 
 import android.app.Activity
-import android.content.res.Configuration
 import android.view.View
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -22,9 +21,7 @@ fun Activity.applyEdgeToEdgeInsets(
 
     val controller = WindowInsetsControllerCompat(window, window.decorView)
     controller.isAppearanceLightStatusBars = false
-    val isNightMode = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-        Configuration.UI_MODE_NIGHT_YES
-    controller.isAppearanceLightNavigationBars = !isNightMode
+    controller.isAppearanceLightNavigationBars = !ThemeManager.isDarkTheme(this)
 
     val baseLeft = root.paddingLeft
     val baseRight = root.paddingRight

@@ -8,4 +8,34 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="delete_red">#FFD32F2F</color>
+
+    <color name="dark_background">#FF121212</color>
+    <color name="dark_surface">#FF1E1E1E</color>
+    <color name="dark_on_surface">#FFE6E1E5</color>
+    <color name="dark_text_secondary">#FFB0AEB3</color>
+    <color name="dark_header">#FF1E1E1E</color>
+    <color name="dark_input_border">#FF5C5C66</color>
+    <color name="dark_delete">#FFFF6B6B</color>
+
+    <color name="mori_soft_bg">#FFE2F2E5</color>
+    <color name="mori_soft_surface">#FFFBFEFB</color>
+    <color name="mori_soft_on_surface">#FF12220F</color>
+    <color name="mori_soft_text_secondary">#FF334D38</color>
+    <color name="mori_soft_text_hint">#FF4E905B</color>
+    <color name="mori_soft_primary">#FF2F7D4A</color>
+    <color name="mori_soft_header">#FF2F7D4A</color>
+    <color name="mori_soft_secondary">#FF61AA70</color>
+    <color name="mori_soft_input_border">#FFB5D7BC</color>
+    <color name="mori_soft_delete">#FFB3261E</color>
+
+    <color name="mori_forest_bg">#FFA9D2AE</color>
+    <color name="mori_forest_surface">#FFC8E4CC</color>
+    <color name="mori_forest_on_surface">#FF0E1E10</color>
+    <color name="mori_forest_text_secondary">#FF2B4632</color>
+    <color name="mori_forest_text_hint">#FF376741</color>
+    <color name="mori_forest_primary">#FF2F7D4A</color>
+    <color name="mori_forest_header">#FF143A1F</color>
+    <color name="mori_forest_secondary">#FF427B4E</color>
+    <color name="mori_forest_input_border">#FF74A37D</color>
+    <color name="mori_forest_delete">#FFB3261E</color>
 </resources>

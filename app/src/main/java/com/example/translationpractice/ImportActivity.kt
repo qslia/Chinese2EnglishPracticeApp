@@ -36,6 +36,7 @@ class ImportActivity : AppCompatActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeManager.applyTheme(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_import)
         applyEdgeToEdgeInsets(

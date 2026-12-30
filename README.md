@@ -58,6 +58,7 @@ Import sentence pairs in `中文|英文` format (in the app or from a browser on
   - All requests require the token from the URL; requests without a valid token receive `401`.
   - Runs in a foreground service with a notification, so it keeps working when the app is in the background. Tap the notification to open the control screen and stop it there.
   - Changes use the same rules as the app: new entries append after the last ID, deletes renumber remaining entries `1..N`, and open app screens refresh from SQLite immediately after web admin changes (returning to a screen also reloads it).
+- **Themes**: tap 主题 in the header to switch between Light (default), Dark, Mori Soft, and Mori Forest; the choice is saved across launches. The default Light theme no longer follows the system dark-mode setting.
 - **Home guide**: when there is no content, the home screen displays usage instructions; the same guide is available anytime via the 使用说明 link in the header.
 
 ## Screens

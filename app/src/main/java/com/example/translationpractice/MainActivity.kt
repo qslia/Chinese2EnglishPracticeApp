@@ -38,6 +38,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var introScrollView: View
     private lateinit var controlsRow: View
     private lateinit var helpButton: TextView
+    private lateinit var themeButton: TextView
     private lateinit var donateButton: TextView
 
     private var practiceDate: String? = null
@@ -55,6 +56,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeManager.applyTheme(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         applyEdgeToEdgeInsets(
@@ -80,6 +82,7 @@ class MainActivity : AppCompatActivity() {
         introScrollView = findViewById(R.id.introScrollView)
         controlsRow = findViewById(R.id.controlsRow)
         helpButton = findViewById(R.id.helpButton)
+        themeButton = findViewById(R.id.themeButton)
         donateButton = findViewById(R.id.donateButton)
 
         practiceDate = intent.getStringExtra(EXTRA_PRACTICE_DATE)
@@ -133,6 +136,7 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, WebAdminActivity::class.java))
         }
         helpButton.setOnClickListener { showHelpDialog() }
+        themeButton.setOnClickListener { showThemeDialog() }
         donateButton.setOnClickListener { showDonateDialog() }
 
         refreshTranslations()
@@ -259,6 +263,24 @@ class MainActivity : AppCompatActivity() {
             .setTitle(R.string.help)
             .setMessage(R.string.home_intro_body)
             .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
+
+    private fun showThemeDialog() {
+        val options = ThemeManager.getOptions()
+        val labels = options.map { getString(it.labelRes) }.toTypedArray()
+        val checked = ThemeManager.indexOf(ThemeManager.getTheme(this))
+        AlertDialog.Builder(this)
+            .setTitle(R.string.theme_dialog_title)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                val selected = options[which].id
+                dialog.dismiss()
+                if (selected != ThemeManager.getTheme(this)) {
+                    ThemeManager.setTheme(this, selected)
+                    recreate()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 

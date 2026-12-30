@@ -58,7 +58,7 @@
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
             android:text="@string/delete"
-            android:textColor="@color/delete_red" />
+            android:textColor="?attr/colorDelete" />
     </LinearLayout>
 
 </com.google.android.material.card.MaterialCardView>

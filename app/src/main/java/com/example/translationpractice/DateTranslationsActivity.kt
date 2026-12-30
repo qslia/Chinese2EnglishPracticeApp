@@ -37,6 +37,7 @@ class DateTranslationsActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeManager.applyTheme(this)
         super.onCreate(savedInstanceState)
         date = intent.getStringExtra(EXTRA_DATE).orEmpty()
         if (date.isEmpty()) {

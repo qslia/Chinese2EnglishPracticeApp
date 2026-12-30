@@ -9,7 +9,7 @@
         android:id="@+id/headerBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/purple_700"
+        android:background="?attr/colorHeader"
         android:gravity="center_vertical"
         android:minHeight="56dp"
         android:orientation="horizontal"
@@ -25,14 +25,14 @@
             android:contentDescription="@string/navigate_back"
             android:padding="12dp"
             android:src="@drawable/ic_arrow_back"
-            android:tint="@color/white" />
+            android:tint="?attr/colorOnHeader" />
 
         <TextView
             android:id="@+id/headerTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/import_text"
-            android:textColor="@color/white"
+            android:textColor="?attr/colorOnHeader"
             android:textSize="20sp"
             android:textStyle="bold" />
     </LinearLayout>
