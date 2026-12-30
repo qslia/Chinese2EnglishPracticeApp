@@ -16,12 +16,12 @@ Import sentence pairs in `中文|英文` format (in the app or from a browser on
 
 ## Download and Install
 
-- Download the latest signed APK from [GitHub Releases](https://github.com/qslia/Chinese2EnglishPracticeApp/releases/latest) (for example `TranslationPractice-v1.2.0.apk`).
+- Download the latest signed APK from [GitHub Releases](https://github.com/qslia/Chinese2EnglishPracticeApp/releases/latest) (for example `TranslationPractice-v1.2.1.apk`).
 - Copy the APK to an Android 7.0+ phone, allow installation from unknown sources when prompted, and install it — no build tools are needed.
 - Or install over USB with adb:
 
   ```powershell
-  adb install -r TranslationPractice-v1.2.0.apk
+  adb install -r TranslationPractice-v1.2.1.apk
   ```
 
 ## Features
@@ -47,6 +47,7 @@ Import sentence pairs in `中文|英文` format (in the app or from a browser on
   - Navigate with 上一条 / 下一条; press and hold to auto-repeat.
   - Drag the progress bar to jump directly to any entry.
   - Progress label shows `第 X / Y 条`.
+  - Reopening the app resumes the last visited sentence (the home list and each date's practice list keep separate positions).
 - **Web admin over Wi-Fi**:
   - Tap 网页管理 to start an embedded HTTP server (NanoHTTPD) and show the URL with an access token.
   - Open the URL in a browser on a computer connected to the same Wi-Fi/hotspot to add, edit, and delete sentences directly in the phone's SQLite database.

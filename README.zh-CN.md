@@ -16,12 +16,12 @@
 
 ## 下载与安装
 
-- 从 [GitHub Releases](https://github.com/qslia/Chinese2EnglishPracticeApp/releases/latest) 下载最新的已签名 APK（例如 `TranslationPractice-v1.2.0.apk`）。
+- 从 [GitHub Releases](https://github.com/qslia/Chinese2EnglishPracticeApp/releases/latest) 下载最新的已签名 APK（例如 `TranslationPractice-v1.2.1.apk`）。
 - 将 APK 复制到 Android 7.0 及以上版本的手机，按提示允许“安装未知来源应用”后直接安装，无需自行编译。
 - 也可以通过 adb 覆盖安装：
 
   ```powershell
-  adb install -r TranslationPractice-v1.2.0.apk
+  adb install -r TranslationPractice-v1.2.1.apk
   ```
 
 ## 功能
@@ -47,6 +47,7 @@
   - 使用「上一条」「下一条」切换；长按按钮可连续切换。
   - 拖动进度条可直接跳到任意一条。
   - 进度文字显示 `第 X / Y 条`。
+  - 重新打开应用时会继续显示上次查看的句子（首页与各日期练习分别记录位置）。
 - **通过 Wi-Fi 进行网页管理**：
   - 点击「网页管理」启动内置 HTTP 服务（NanoHTTPD），并显示带访问 token 的网址。
   - 在连接同一 Wi-Fi/热点的电脑浏览器中打开该网址，即可直接添加、编辑、删除手机 SQLite 数据库中的句子。
