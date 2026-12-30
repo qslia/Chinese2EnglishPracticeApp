@@ -40,12 +40,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var helpButton: TextView
     private lateinit var themeButton: TextView
     private lateinit var donateButton: TextView
+    private lateinit var reviewViewedButton: Button
 
     private var practiceDate: String? = null
     private var translations: List<Translation> = emptyList()
     private var totalTranslationCount = 0
+    private var viewedTodayCount = 0
     private var currentIndex = 0
     private var isEnglishVisible = false
+    private var isReviewMode = false
+    private var pendingRestoreSentenceId: Long? = null
+    private var preservedViewedSentenceId: Long? = null
 
     private val repeatHandler = Handler(Looper.getMainLooper())
     private val repeatRunnables = mutableListOf<Runnable>()
@@ -85,6 +90,7 @@ class MainActivity : AppCompatActivity() {
         helpButton = findViewById(R.id.helpButton)
         themeButton = findViewById(R.id.themeButton)
         donateButton = findViewById(R.id.donateButton)
+        reviewViewedButton = findViewById(R.id.reviewViewedButton)
 
         practiceDate = intent.getStringExtra(EXTRA_PRACTICE_DATE)
         configureHeader()
@@ -92,8 +98,15 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState != null) {
             currentIndex = savedInstanceState.getInt(KEY_CURRENT_INDEX, 0)
             isEnglishVisible = savedInstanceState.getBoolean(KEY_ENGLISH_VISIBLE, false)
+            isReviewMode = savedInstanceState.getBoolean(KEY_REVIEW_MODE, false)
+            preservedViewedSentenceId = savedInstanceState
+                .getLong(KEY_CURRENT_SENTENCE_ID, -1L)
+                .takeIf { it > 0L }
         } else {
-            currentIndex = getPreferences(MODE_PRIVATE).getInt(currentIndexKey(), 0)
+            pendingRestoreSentenceId = getPreferences(MODE_PRIVATE)
+                .getLong(currentSentenceKey(), -1L)
+                .takeIf { it > 0L }
+            currentIndex = 0
             isEnglishVisible = false
         }
 
@@ -102,6 +115,9 @@ class MainActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             isEnglishVisible = !isEnglishVisible
+            if (isEnglishVisible) {
+                markCurrentTranslationViewed()
+            }
             renderEnglishVisibility()
         }
         setRepeatOnHold(previousButton) { showPreviousTranslation() }
@@ -139,6 +155,14 @@ class MainActivity : AppCompatActivity() {
         helpButton.setOnClickListener { showHelpDialog() }
         themeButton.setOnClickListener { showThemeDialog() }
         donateButton.setOnClickListener { showDonateDialog() }
+        reviewViewedButton.setOnClickListener {
+            isReviewMode = !isReviewMode
+            preservedViewedSentenceId = null
+            pendingRestoreSentenceId = null
+            currentIndex = 0
+            isEnglishVisible = false
+            refreshTranslations()
+        }
 
         refreshTranslations()
     }
@@ -168,6 +192,8 @@ class MainActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         outState.putInt(KEY_CURRENT_INDEX, currentIndex)
         outState.putBoolean(KEY_ENGLISH_VISIBLE, isEnglishVisible)
+        outState.putLong(KEY_CURRENT_SENTENCE_ID, translations.getOrNull(currentIndex)?.id ?: -1L)
+        outState.putBoolean(KEY_REVIEW_MODE, isReviewMode)
     }
 
     override fun onPause() {
@@ -240,7 +266,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshTranslations() {
         val date = practiceDate
-        translations = if (date != null) {
+        val today = DateFormats.today()
+        val scopeTranslations = if (date != null) {
             totalTranslationCount = dbHelper.getTranslationCountUpToDate(date)
             dbHelper.getTranslationsByDate(date)
         } else {
@@ -248,15 +275,41 @@ class MainActivity : AppCompatActivity() {
                 totalTranslationCount = it.size
             }
         }
+        val viewedToday = scopeTranslations.filter { it.lastViewedDate == today }
+        if (isReviewMode && viewedToday.isEmpty()) {
+            isReviewMode = false
+        }
+        viewedTodayCount = viewedToday.size
+        updateReviewButton()
+
+        val unviewed = scopeTranslations.filter { it.lastViewedDate != today }
+        val preservedId = preservedViewedSentenceId
+        translations = if (isReviewMode) {
+            viewedToday
+        } else if (preservedId != null &&
+            scopeTranslations.any { it.id == preservedId && it.lastViewedDate == today }
+        ) {
+            // 配置变更/切换主题时保留当前正在查看的句子，避免已标记的句子突然消失。
+            scopeTranslations.filter { it.lastViewedDate != today || it.id == preservedId }
+        } else {
+            unviewed
+        }
 
         if (translations.isEmpty()) {
-            showEmptyState()
+            showEmptyState(allViewedToday = !isReviewMode && scopeTranslations.isNotEmpty())
             return
         }
 
         introScrollView.visibility = View.GONE
         chineseTextView.visibility = View.VISIBLE
         controlsRow.visibility = View.VISIBLE
+        pendingRestoreSentenceId?.let { savedId ->
+            val savedIndex = translations.indexOfFirst { it.id == savedId }
+            if (savedIndex >= 0) {
+                currentIndex = savedIndex
+            }
+            pendingRestoreSentenceId = null
+        }
         currentIndex = currentIndex.coerceIn(0, translations.lastIndex)
         setControlsEnabled(true)
         renderCurrentTranslation()
@@ -297,22 +350,75 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun showPreviousTranslation() {
-        if (translations.isEmpty()) {
+    private fun updateReviewButton() {
+        if (viewedTodayCount <= 0) {
+            reviewViewedButton.visibility = View.GONE
             return
         }
-        currentIndex = (currentIndex - 1 + translations.size) % translations.size
-        isEnglishVisible = false
-        renderCurrentTranslation()
+        reviewViewedButton.visibility = View.VISIBLE
+        reviewViewedButton.text = if (isReviewMode) {
+            getString(R.string.back_to_today_practice)
+        } else {
+            getString(R.string.review_viewed_today_count, viewedTodayCount)
+        }
+    }
+
+    private fun markCurrentTranslationViewed() {
+        if (isReviewMode) {
+            return
+        }
+        val item = translations.getOrNull(currentIndex) ?: return
+        val today = DateFormats.today()
+        if (item.lastViewedDate == today) {
+            return
+        }
+        if (dbHelper.markTranslationViewed(item.id, today)) {
+            translations = translations.map {
+                if (it.id == item.id) it.copy(lastViewedDate = today) else it
+            }
+            viewedTodayCount += 1
+            updateReviewButton()
+        }
+    }
+
+    private fun showPreviousTranslation() {
+        moveTranslation(-1)
     }
 
     private fun showNextTranslation() {
+        moveTranslation(1)
+    }
+
+    private fun moveTranslation(direction: Int) {
         if (translations.isEmpty()) {
             return
         }
-        currentIndex = (currentIndex + 1) % translations.size
+        if (isReviewMode) {
+            currentIndex = (currentIndex + direction + translations.size) % translations.size
+            isEnglishVisible = false
+            renderCurrentTranslation()
+            return
+        }
+        preservedViewedSentenceId = null
+        val today = DateFormats.today()
+        val size = translations.size
+        var candidate = (currentIndex + direction + size) % size
+        for (step in 0 until size) {
+            val item = translations[candidate]
+            if (item.lastViewedDate != today) {
+                val targetId = item.id
+                translations = translations.filter { it.lastViewedDate != today }
+                currentIndex = translations.indexOfFirst { it.id == targetId }.coerceAtLeast(0)
+                isEnglishVisible = false
+                renderCurrentTranslation()
+                return
+            }
+            candidate = (candidate + direction + size) % size
+        }
+        translations = emptyList()
+        currentIndex = 0
         isEnglishVisible = false
-        renderCurrentTranslation()
+        showEmptyState(allViewedToday = true)
     }
 
     /**
@@ -326,7 +432,27 @@ class MainActivity : AppCompatActivity() {
         if (target == currentIndex) {
             return
         }
-        currentIndex = target
+        if (isReviewMode) {
+            currentIndex = target
+            isEnglishVisible = false
+            renderCurrentTranslation()
+            return
+        }
+        preservedViewedSentenceId = null
+        val today = DateFormats.today()
+        val targetItem = translations[target]
+        val remaining = translations.filter { it.lastViewedDate != today }
+        if (remaining.isEmpty()) {
+            translations = emptyList()
+            currentIndex = 0
+            isEnglishVisible = false
+            showEmptyState(allViewedToday = true)
+            return
+        }
+        translations = remaining
+        currentIndex = remaining.indexOfFirst { it.id == targetItem.id }
+            .takeIf { it >= 0 }
+            ?: target.coerceIn(0, translations.lastIndex)
         isEnglishVisible = false
         renderCurrentTranslation()
     }
@@ -340,9 +466,13 @@ class MainActivity : AppCompatActivity() {
         saveCurrentIndex()
     }
 
-    private fun currentIndexKey(): String {
+    private fun currentSentenceKey(): String {
         val date = practiceDate
-        return if (date == null) KEY_HOME_CURRENT_INDEX else "$KEY_DATE_CURRENT_INDEX_PREFIX$date"
+        return if (date == null) {
+            KEY_HOME_CURRENT_SENTENCE_ID
+        } else {
+            "$KEY_DATE_CURRENT_SENTENCE_ID_PREFIX$date"
+        }
     }
 
     private fun saveCurrentIndex() {
@@ -351,7 +481,7 @@ class MainActivity : AppCompatActivity() {
         }
         getPreferences(MODE_PRIVATE)
             .edit()
-            .putInt(currentIndexKey(), currentIndex)
+            .putLong(currentSentenceKey(), translations[currentIndex].id)
             .apply()
     }
 
@@ -382,13 +512,13 @@ class MainActivity : AppCompatActivity() {
         showEnglishButton.text = getString(R.string.show_english)
     }
 
-    private fun showEmptyState() {
+    private fun showEmptyState(allViewedToday: Boolean = false) {
         currentIndex = 0
         progressContainer.visibility = View.GONE
         setControlsEnabled(false)
         hideEnglish()
 
-        if (practiceDate == null) {
+        if (!allViewedToday && practiceDate == null) {
             // 首页没有内容时展示使用说明。
             introScrollView.visibility = View.VISIBLE
             chineseTextView.visibility = View.GONE
@@ -400,7 +530,13 @@ class MainActivity : AppCompatActivity() {
         introScrollView.visibility = View.GONE
         chineseTextView.visibility = View.VISIBLE
         controlsRow.visibility = View.VISIBLE
-        chineseTextView.text = getString(R.string.empty_date_translations_message)
+        chineseTextView.text = getString(
+            if (allViewedToday) {
+                R.string.all_practiced_today_message
+            } else {
+                R.string.empty_date_translations_message
+            }
+        )
     }
 
     private fun setControlsEnabled(enabled: Boolean) {
@@ -413,8 +549,10 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_PRACTICE_DATE = "practice_date"
         private const val KEY_CURRENT_INDEX = "current_index"
         private const val KEY_ENGLISH_VISIBLE = "english_visible"
-        private const val KEY_HOME_CURRENT_INDEX = "home_current_index"
-        private const val KEY_DATE_CURRENT_INDEX_PREFIX = "date_current_index_"
+        private const val KEY_CURRENT_SENTENCE_ID = "current_sentence_id"
+        private const val KEY_REVIEW_MODE = "review_mode"
+        private const val KEY_HOME_CURRENT_SENTENCE_ID = "home_current_sentence_id"
+        private const val KEY_DATE_CURRENT_SENTENCE_ID_PREFIX = "date_current_sentence_id_"
         private const val LONG_PRESS_DELAY_MS = 400L
         private const val REPEAT_INTERVAL_MS = 150L
     }

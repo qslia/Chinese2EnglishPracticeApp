@@ -5,6 +5,7 @@ data class Translation(
     val english: String,
     val id: Long = 0L,
     val importDate: String? = null,
+    val lastViewedDate: String? = null,
 )
 
 data class ParseResult(

@@ -46,7 +46,9 @@ Import sentence pairs in `中文|英文` format (in the app or from a browser on
   - Show/hide the English answer.
   - Navigate with 上一条 / 下一条; press and hold to auto-repeat.
   - Drag the progress bar to jump directly to any entry.
-  - Progress label shows `第 X / Y 条`.
+  - Progress label shows `第 X / Y 条` using the sentence's global number and the cumulative count up to the practiced date.
+  - Revealing the English answer marks the sentence as viewed today; viewed sentences are skipped in practice until the next local day, and a completion message appears when all are done.
+  - When sentences have been viewed today, a 复习今日已看 button lets you practice them again without clearing the viewed state; tap 返回今日练习 to go back.
   - Reopening the app resumes the last visited sentence (the home list and each date's practice list keep separate positions).
 - **Web admin over Wi-Fi**:
   - Tap 网页管理 to start an embedded HTTP server (NanoHTTPD) and show the URL with an access token.
@@ -157,7 +159,7 @@ Behavior and errors:
 
 ## Database
 
-Database name: `translations.db` (version 3)
+Database name: `translations.db` (version 4)
 
 Table `translations`:
 
@@ -167,11 +169,13 @@ Table `translations`:
 | `chinese` | TEXT NOT NULL | Chinese sentence |
 | `english` | TEXT NOT NULL | English sentence |
 | `import_date` | TEXT | `yyyy-MM-dd`; indexed |
+| `last_viewed_date` | TEXT | Local `yyyy-MM-dd` of the last revealed answer for today-only skipping |
 
 Migrations:
 
 - Version 2 removed the built-in seed entries and deletes legacy rows with a `NULL` import date.
 - Version 3 recreates the table to renumber existing entries from `1`.
+- Version 4 adds `last_viewed_date`.
 
 Deleting an entry runs in a transaction. When IDs are contiguous `1..N`, only the rows after the deleted ID are shifted down by one; otherwise the table is rebuilt and renumbered.
 

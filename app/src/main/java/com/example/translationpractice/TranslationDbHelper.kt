@@ -23,7 +23,13 @@ class TranslationDbHelper(context: Context) :
         }
         if (oldVersion < 3) {
             // 版本 3 重建表，把已有词条的 id 重新按顺序编号为 1..N。
-            renumberIds(db)
+            // 旧表还没有 last_viewed_date 列，重建后新列为 NULL。
+            renumberIds(db, includeLastViewedDate = false)
+        } else if (oldVersion < 4) {
+            // 版本 4 记录每条句子最近一次被查看的本地日期。
+            db.execSQL(
+                "ALTER TABLE $TABLE_TRANSLATIONS ADD COLUMN $COLUMN_LAST_VIEWED_DATE TEXT"
+            )
         }
     }
 
@@ -34,7 +40,8 @@ class TranslationDbHelper(context: Context) :
                 $COLUMN_ID INTEGER PRIMARY KEY,
                 $COLUMN_CHINESE TEXT NOT NULL,
                 $COLUMN_ENGLISH TEXT NOT NULL,
-                $COLUMN_IMPORT_DATE TEXT
+                $COLUMN_IMPORT_DATE TEXT,
+                $COLUMN_LAST_VIEWED_DATE TEXT
             )
             """.trimIndent()
         )
@@ -46,18 +53,34 @@ class TranslationDbHelper(context: Context) :
         )
     }
 
-    private fun renumberIds(db: SQLiteDatabase) {
+    private fun renumberIds(db: SQLiteDatabase, includeLastViewedDate: Boolean = true) {
         val oldTable = "${TABLE_TRANSLATIONS}_old"
         db.execSQL("ALTER TABLE $TABLE_TRANSLATIONS RENAME TO $oldTable")
         createTranslationsTable(db)
-        db.execSQL(
-            """
-            INSERT INTO $TABLE_TRANSLATIONS ($COLUMN_CHINESE, $COLUMN_ENGLISH, $COLUMN_IMPORT_DATE)
-            SELECT $COLUMN_CHINESE, $COLUMN_ENGLISH, $COLUMN_IMPORT_DATE
-            FROM $oldTable
-            ORDER BY $COLUMN_ID ASC
-            """.trimIndent()
-        )
+        if (includeLastViewedDate) {
+            db.execSQL(
+                """
+                INSERT INTO $TABLE_TRANSLATIONS (
+                    $COLUMN_CHINESE,
+                    $COLUMN_ENGLISH,
+                    $COLUMN_IMPORT_DATE,
+                    $COLUMN_LAST_VIEWED_DATE
+                )
+                SELECT $COLUMN_CHINESE, $COLUMN_ENGLISH, $COLUMN_IMPORT_DATE, $COLUMN_LAST_VIEWED_DATE
+                FROM $oldTable
+                ORDER BY $COLUMN_ID ASC
+                """.trimIndent()
+            )
+        } else {
+            db.execSQL(
+                """
+                INSERT INTO $TABLE_TRANSLATIONS ($COLUMN_CHINESE, $COLUMN_ENGLISH, $COLUMN_IMPORT_DATE)
+                SELECT $COLUMN_CHINESE, $COLUMN_ENGLISH, $COLUMN_IMPORT_DATE
+                FROM $oldTable
+                ORDER BY $COLUMN_ID ASC
+                """.trimIndent()
+            )
+        }
         db.execSQL("DROP TABLE $oldTable")
         createImportDateIndex(db)
     }
@@ -92,7 +115,7 @@ class TranslationDbHelper(context: Context) :
         val direction = if (descending) "DESC" else "ASC"
         return readableDatabase.rawQuery(
             """
-            SELECT $COLUMN_ID, $COLUMN_CHINESE, $COLUMN_ENGLISH, $COLUMN_IMPORT_DATE
+            SELECT $COLUMN_ID, $COLUMN_CHINESE, $COLUMN_ENGLISH, $COLUMN_IMPORT_DATE, $COLUMN_LAST_VIEWED_DATE
             FROM $TABLE_TRANSLATIONS
             ORDER BY $COLUMN_ID $direction
             LIMIT ? OFFSET ?
@@ -116,7 +139,13 @@ class TranslationDbHelper(context: Context) :
     ): List<Translation> {
         readableDatabase.query(
             TABLE_TRANSLATIONS,
-            arrayOf(COLUMN_ID, COLUMN_CHINESE, COLUMN_ENGLISH, COLUMN_IMPORT_DATE),
+            arrayOf(
+                COLUMN_ID,
+                COLUMN_CHINESE,
+                COLUMN_ENGLISH,
+                COLUMN_IMPORT_DATE,
+                COLUMN_LAST_VIEWED_DATE,
+            ),
             selection,
             selectionArgs,
             null,
@@ -131,6 +160,7 @@ class TranslationDbHelper(context: Context) :
         val chineseIndex = cursor.getColumnIndexOrThrow(COLUMN_CHINESE)
         val englishIndex = cursor.getColumnIndexOrThrow(COLUMN_ENGLISH)
         val importDateIndex = cursor.getColumnIndexOrThrow(COLUMN_IMPORT_DATE)
+        val lastViewedDateIndex = cursor.getColumnIndexOrThrow(COLUMN_LAST_VIEWED_DATE)
         while (cursor.moveToNext()) {
             result += Translation(
                 chinese = cursor.getString(chineseIndex),
@@ -141,9 +171,29 @@ class TranslationDbHelper(context: Context) :
                 } else {
                     cursor.getString(importDateIndex)
                 },
+                lastViewedDate = if (cursor.isNull(lastViewedDateIndex)) {
+                    null
+                } else {
+                    cursor.getString(lastViewedDateIndex)
+                },
             )
         }
         return result
+    }
+
+    /**
+     * 记录指定句子最近一次被查看的本地日期（yyyy-MM-dd）。
+     */
+    fun markTranslationViewed(id: Long, viewedDate: String): Boolean {
+        val values = ContentValues().apply {
+            put(COLUMN_LAST_VIEWED_DATE, viewedDate)
+        }
+        return writableDatabase.update(
+            TABLE_TRANSLATIONS,
+            values,
+            "$COLUMN_ID = ?",
+            arrayOf(id.toString()),
+        ) > 0
     }
 
     /**
@@ -294,12 +344,13 @@ class TranslationDbHelper(context: Context) :
 
     companion object {
         private const val DB_NAME = "translations.db"
-        private const val DB_VERSION = 3
+        private const val DB_VERSION = 4
 
         const val TABLE_TRANSLATIONS = "translations"
         const val COLUMN_ID = "id"
         const val COLUMN_CHINESE = "chinese"
         const val COLUMN_ENGLISH = "english"
         const val COLUMN_IMPORT_DATE = "import_date"
+        const val COLUMN_LAST_VIEWED_DATE = "last_viewed_date"
     }
 }
