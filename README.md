@@ -16,12 +16,12 @@ Import sentence pairs in `中文|英文` format (in the app or from a browser on
 
 ## Download and Install
 
-- Download the latest signed APK from [GitHub Releases](https://github.com/qslia/Chinese2EnglishPracticeApp/releases/latest) (for example `TranslationPractice-v1.2.3.apk`).
+- Download the latest signed APK from [GitHub Releases](https://github.com/qslia/Chinese2EnglishPracticeApp/releases/latest) (for example `TranslationPractice-v1.2.4.apk`).
 - Copy the APK to an Android 7.0+ phone, allow installation from unknown sources when prompted, and install it — no build tools are needed.
 - Or install over USB with adb:
 
   ```powershell
-  adb install -r TranslationPractice-v1.2.3.apk
+  adb install -r TranslationPractice-v1.2.4.apk
   ```
 
 ## Features
