@@ -70,6 +70,17 @@
         outline: 2px solid rgba(98, 0, 238, 0.25);
         border-color: var(--primary);
     }
+    .fixed-date {
+        display: flex;
+        align-items: center;
+        height: 40px;
+        padding: 0 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: #fafafa;
+        color: var(--text);
+        font-size: 15px;
+    }
     textarea {
         padding: 8px 10px;
         border: 1px solid var(--border);
@@ -205,6 +216,36 @@
         text-align: center;
         color: var(--muted);
     }
+    .pagination {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+        color: var(--muted);
+        font-size: 13px;
+    }
+    .page-size {
+        flex-direction: row;
+        align-items: center;
+        gap: 6px;
+    }
+    .page-size select {
+        height: 34px;
+        padding: 0 8px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: #ffffff;
+        color: var(--text);
+        font-size: 13px;
+    }
+    .page-info { margin-right: auto; }
+    .page-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
     @media (max-width: 760px) {
         .add-form { grid-template-columns: 1fr; }
     }
@@ -224,7 +265,7 @@
                 <textarea id="addLines" rows="4" placeholder="每行一条，格式：中文|英文&#10;例如：你好|Hello" spellcheck="false"></textarea>
             </label>
             <label>日期
-                <input id="addDate" type="date">
+                <span id="addDateDisplay" class="fixed-date"></span>
             </label>
             <button id="addButton" type="submit" class="primary">添加</button>
         </form>
@@ -236,7 +277,7 @@
         <p class="file-hint">从文件读取：.txt 文本文件（UTF-8 编码），读取后请点击「添加」导入。</p>
     </section>
 
-    <section class="card">
+    <section class="card" id="listSection">
         <div class="list-header">
             <h2>全部句子 <span id="count" class="count"></span></h2>
             <div class="list-actions">
@@ -259,6 +300,23 @@
                 <tbody id="tbody"></tbody>
             </table>
         </div>
+        <div id="pagination" class="pagination" hidden>
+            <label class="page-size">每页
+                <select id="pageSizeSelect">
+                    <option value="50" selected>50</option>
+                    <option value="100">100</option>
+                    <option value="200">200</option>
+                </select>
+                条
+            </label>
+            <span id="pageInfo" class="page-info"></span>
+            <div class="page-actions">
+                <button id="firstPageButton" type="button" class="small">首页</button>
+                <button id="prevPageButton" type="button" class="small">上一页</button>
+                <button id="nextPageButton" type="button" class="small">下一页</button>
+                <button id="lastPageButton" type="button" class="small">末页</button>
+            </div>
+        </div>
         <div id="empty" class="empty" hidden>暂无句子</div>
     </section>
 </div>
@@ -270,6 +328,10 @@
     var token = new URLSearchParams(window.location.search).get('token') || '';
 
     var entries = [];
+    var totalEntries = 0;
+    var totalPages = 0;
+    var currentPage = 1;
+    var pageSize = 50;
     var editingId = null;
     var editDraft = null;
     var messageTimer = null;
@@ -277,7 +339,7 @@
 
     var addForm = document.getElementById('addForm');
     var addLines = document.getElementById('addLines');
-    var addDate = document.getElementById('addDate');
+    var addDateDisplay = document.getElementById('addDateDisplay');
     var addButton = document.getElementById('addButton');
     var tbody = document.getElementById('tbody');
     var empty = document.getElementById('empty');
@@ -285,15 +347,32 @@
     var message = document.getElementById('message');
     var sortOrderButton = document.getElementById('sortOrderButton');
     var exportButton = document.getElementById('exportButton');
+    var listSection = document.getElementById('listSection');
+    var pagination = document.getElementById('pagination');
+    var pageSizeSelect = document.getElementById('pageSizeSelect');
+    var pageInfo = document.getElementById('pageInfo');
+    var firstPageButton = document.getElementById('firstPageButton');
+    var prevPageButton = document.getElementById('prevPageButton');
+    var nextPageButton = document.getElementById('nextPageButton');
+    var lastPageButton = document.getElementById('lastPageButton');
     var pickImportFileButton = document.getElementById('pickImportFileButton');
     var importFileInput = document.getElementById('importFileInput');
     var importFileName = document.getElementById('importFileName');
 
+    function pad2(value) {
+        return String(value).padStart(2, '0');
+    }
+
     function todayString() {
         var d = new Date();
-        var month = String(d.getMonth() + 1).padStart(2, '0');
-        var day = String(d.getDate()).padStart(2, '0');
-        return d.getFullYear() + '-' + month + '-' + day;
+        return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    }
+
+    function timestampString() {
+        var d = new Date();
+        var date = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+        return date + '-' + pad2(d.getHours()) + '-' + pad2(d.getMinutes()) +
+            '-' + pad2(d.getSeconds());
     }
 
     function showMessage(text, isError) {
@@ -417,9 +496,7 @@
 
         if (entry.id === editingId && editDraft) {
             var tdDate = document.createElement('td');
-            tdDate.appendChild(createInput(editDraft.importDate, 'date', function (ev) {
-                editDraft.importDate = ev.target.value;
-            }));
+            tdDate.textContent = editDraft.importDate || '—';
             tr.appendChild(tdDate);
 
             var tdChinese = document.createElement('td');
@@ -495,59 +572,94 @@
         return tr;
     }
 
-    function getDisplayEntries() {
-        return entries.slice().sort(function (a, b) {
-            return sortDirection === 'asc' ? a.id - b.id : b.id - a.id;
-        });
-    }
-
     function updateSortButton() {
         sortOrderButton.textContent = sortDirection === 'asc'
             ? '编号：升序 ↑'
             : '编号：降序 ↓';
     }
 
-    function render() {
-        tbody.replaceChildren();
-        getDisplayEntries().forEach(function (entry) {
-            tbody.appendChild(buildRow(entry));
-        });
-        empty.hidden = entries.length > 0;
-        count.textContent = '共 ' + entries.length + ' 条';
+    function updatePagination() {
+        pagination.hidden = totalEntries === 0;
+        pageSizeSelect.value = String(pageSize);
+        var start = totalEntries === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+        var end = totalEntries === 0 ? 0 : start + entries.length - 1;
+        var pageCount = totalPages > 0 ? totalPages : 1;
+        pageInfo.textContent = '第 ' + start + '–' + end + ' 条，共 ' + totalEntries +
+            ' 条（第 ' + currentPage + ' / ' + pageCount + ' 页）';
+        var onFirst = totalEntries === 0 || currentPage <= 1;
+        var onLast = totalEntries === 0 || currentPage >= totalPages;
+        firstPageButton.disabled = prevPageButton.disabled = onFirst;
+        nextPageButton.disabled = lastPageButton.disabled = onLast;
     }
 
-    async function load() {
+    function render() {
+        tbody.replaceChildren();
+        entries.forEach(function (entry) {
+            tbody.appendChild(buildRow(entry));
+        });
+        empty.hidden = totalEntries > 0;
+        count.textContent = '共 ' + totalEntries + ' 条';
+        updatePagination();
+    }
+
+    async function load(nextPage) {
+        var requestedPage = typeof nextPage === 'number' ? nextPage : currentPage;
         try {
-            var data = await api('/api/translations');
-            entries = Array.isArray(data) ? data : [];
+            var data = await api(
+                '/api/translations?page=' + encodeURIComponent(requestedPage) +
+                '&pageSize=' + encodeURIComponent(pageSize) +
+                '&sort=' + encodeURIComponent(sortDirection)
+            );
+            if (!data || Array.isArray(data)) {
+                entries = Array.isArray(data) ? data : [];
+                totalEntries = entries.length;
+                totalPages = totalEntries > 0 ? 1 : 0;
+                currentPage = 1;
+            } else {
+                entries = Array.isArray(data.items) ? data.items : [];
+                totalEntries = typeof data.total === 'number' ? data.total : entries.length;
+                totalPages = typeof data.totalPages === 'number' ? data.totalPages : 0;
+                currentPage = typeof data.page === 'number' ? data.page : requestedPage;
+                if (typeof data.pageSize === 'number') {
+                    pageSize = data.pageSize;
+                }
+            }
             render();
         } catch (e) {
             showMessage(e.message, true);
         }
     }
 
+    function goToPage(page) {
+        if (totalPages === 0 || page < 1 || page > totalPages || page === currentPage) {
+            return;
+        }
+        load(page).then(function () {
+            listSection.scrollIntoView({ block: 'start' });
+        });
+    }
+
     async function exportTxt() {
         try {
             var data = await api('/api/translations');
-            entries = Array.isArray(data) ? data : [];
-            render();
-            if (entries.length === 0) {
+            var allEntries = Array.isArray(data) ? data : [];
+            if (allEntries.length === 0) {
                 showMessage('没有可导出的句子', true);
                 return;
             }
-            var text = entries.map(function (entry) {
+            var text = allEntries.map(function (entry) {
                 return entry.chinese + '|' + entry.english;
             }).join('\n') + '\n';
             var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
             var url = URL.createObjectURL(blob);
             var link = document.createElement('a');
             link.href = url;
-            link.download = 'TranslationPractice-' + todayString() + '.txt';
+            link.download = 'TranslationPractice-' + timestampString() + '.txt';
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
             setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-            showMessage('已导出 ' + entries.length + ' 条句子', false);
+            showMessage('已导出 ' + allEntries.length + ' 条句子', false);
         } catch (e) {
             showMessage(e.message, true);
         }
@@ -556,8 +668,18 @@
     sortOrderButton.addEventListener('click', function () {
         sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
         updateSortButton();
-        render();
+        load(1);
     });
+
+    pageSizeSelect.addEventListener('change', function () {
+        pageSize = parseInt(pageSizeSelect.value, 10) || 50;
+        load(1);
+    });
+
+    firstPageButton.addEventListener('click', function () { goToPage(1); });
+    prevPageButton.addEventListener('click', function () { goToPage(currentPage - 1); });
+    nextPageButton.addEventListener('click', function () { goToPage(currentPage + 1); });
+    lastPageButton.addEventListener('click', function () { goToPage(totalPages); });
 
     exportButton.addEventListener('click', exportTxt);
 
@@ -620,11 +742,7 @@
             showMessage('请输入要添加的句子', true);
             return;
         }
-        var importDate = addDate.value;
-        if (!importDate) {
-            showMessage('请选择日期', true);
-            return;
-        }
+        var importDate = todayString();
         addButton.disabled = true;
         try {
             await api('/api/translations', 'POST', {
@@ -642,7 +760,7 @@
         }
     });
 
-    addDate.value = todayString();
+    addDateDisplay.textContent = todayString();
     updateSortButton();
     load();
 })();

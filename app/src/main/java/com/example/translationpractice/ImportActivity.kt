@@ -96,7 +96,7 @@ class ImportActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.export_empty, Toast.LENGTH_SHORT).show()
             return
         }
-        createDocumentLauncher.launch("TranslationPractice-${DateFormats.today()}.txt")
+        createDocumentLauncher.launch("TranslationPractice-${DateFormats.nowFileTimestamp()}.txt")
     }
 
     private fun exportTranslationsToUri(uri: Uri) {

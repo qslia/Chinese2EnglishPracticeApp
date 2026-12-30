@@ -53,9 +53,10 @@ Import sentence pairs in `中文|英文` format (in the app or from a browser on
   - Open the URL in a browser on a computer connected to the same Wi-Fi/hotspot to add, edit, and delete sentences directly in the phone's SQLite database.
   - Adding uses the same `中文|英文` format as in-app import (one `|` separator per line). Paste multiple lines to add them as a batch; blank lines are ignored and all lines are validated before saving.
   - The add box is a multi-line text area with fixed height and scrolling; pasted lines are validated with line-numbered errors and inserted in one transaction.
-  - Existing rows can be edited inline (中文/英文/日期) or deleted after a browser confirmation dialog.
+  - Existing rows can be edited inline (中文/英文) or deleted after a browser confirmation dialog; editing keeps the original date.
   - The list can be sorted by 编号 in ascending or descending order using the 编号：升序 / 编号：降序 toggle; TXT export stays in ascending ID order.
-  - **Import / export `.txt`**: the add box has a 从 .txt 文件读取 button (UTF-8 text file loaded into the box, then 添加 imports it), and 导出为 .txt downloads all sentences as `中文|英文` lines (`TranslationPractice-YYYY-MM-DD.txt`).
+  - The list is paginated (50 / 100 / 200 rows per page) with 首页 / 上一页 / 下一页 / 末页 controls and a `第 x–y 条，共 N 条` summary, so large collections stay fast.
+  - **Import / export `.txt`**: the add box has a 从 .txt 文件读取 button (UTF-8 text file loaded into the box, then 添加 imports it), and 导出为 .txt downloads all sentences as `中文|英文` lines (`TranslationPractice-YYYY-MM-DD-HH-mm-ss.txt`).
   - All requests require the token from the URL; requests without a valid token receive `401`.
   - Runs in a foreground service with a notification, so it keeps working when the app is in the background. Tap the notification to open the control screen and stop it there.
   - Changes use the same rules as the app: new entries append after the last ID, deletes renumber remaining entries `1..N`, and open app screens refresh from SQLite immediately after web admin changes (returning to a screen also reloads it).
@@ -109,7 +110,7 @@ Every request must include `?token=<token>`.
 | Method | Path | Description |
 | --- | --- | --- |
 | `GET` | `/` | Web admin page (HTML/CSS/JS) |
-| `GET` | `/api/translations` | List all entries as a JSON array, ordered by `id` |
+| `GET` | `/api/translations` | List all entries as a JSON array, ordered by `id`; with `page`, `pageSize`, and/or `sort=asc\|desc` returns a paged object `{items,total,page,pageSize,totalPages,sort}` |
 | `POST` | `/api/translations` | Add one `{ "chinese", "english", "importDate" }` or a batch `{ "entries": [{ "chinese", "english" }], "importDate" }` |
 | `PUT` | `/api/translations/{id}` | Update `{ "chinese", "english", "importDate" }` |
 | `DELETE` | `/api/translations/{id}` | Delete entry and renumber remaining IDs |
@@ -210,10 +211,10 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 4. Tap **导入日历** and select a circled date to view that day's sentences.
 5. Delete unwanted sentences or tap **开始练习** to practice them.
 6. To manage entries from a computer, tap **网页管理** → **启动服务**, then open the shown URL (including the token) in a browser on the same Wi-Fi network:
-   - Paste one or more `中文|英文` lines into the add box, choose a date, and tap **添加**.
+   - Paste one or more `中文|英文` lines into the add box and tap **添加** (the date is fixed to today; new sentences are saved with today's date).
    - Or tap **从 .txt 文件读取** to load a `.txt` file (UTF-8) into the add box, then tap **添加**.
-   - Tap **导出为 .txt** to download all sentences as `中文|英文` lines (`TranslationPractice-YYYY-MM-DD.txt`).
-   - Use **编辑** to change Chinese, English, or date inline, then **保存**.
+   - Tap **导出为 .txt** to download all sentences as `中文|英文` lines (`TranslationPractice-YYYY-MM-DD-HH-mm-ss.txt`).
+   - Use **编辑** to change Chinese and English inline, then **保存** (the original date is kept).
    - Use **删除** and confirm in the browser dialog.
    - Tap **停止服务** on the phone screen (or tap the notification to open that screen) when finished.
 7. To back up all sentences (uninstalling clears local data), tap **导出为 TXT** on the 导入文本 screen and pick where to save the `.txt` file. After reinstalling, tap **从文件读取** on the same screen, open the file, then tap **导入** to restore.

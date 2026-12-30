@@ -2,6 +2,7 @@ package com.example.translationpractice
 
 import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
@@ -76,6 +77,31 @@ class TranslationDbHelper(context: Context) :
         }
 
     /**
+     * 返回数据库中的句子总数。
+     */
+    fun getTranslationCount(): Int =
+        readableDatabase.rawQuery("SELECT COUNT(*) FROM $TABLE_TRANSLATIONS", null)
+            .use { cursor ->
+                if (cursor.moveToFirst()) cursor.getInt(0) else 0
+            }
+
+    /**
+     * 按编号升序或降序分页返回句子。
+     */
+    fun getTranslationsPage(limit: Int, offset: Int, descending: Boolean): List<Translation> {
+        val direction = if (descending) "DESC" else "ASC"
+        return readableDatabase.rawQuery(
+            """
+            SELECT $COLUMN_ID, $COLUMN_CHINESE, $COLUMN_ENGLISH, $COLUMN_IMPORT_DATE
+            FROM $TABLE_TRANSLATIONS
+            ORDER BY $COLUMN_ID $direction
+            LIMIT ? OFFSET ?
+            """.trimIndent(),
+            arrayOf(limit.toString(), offset.toString()),
+        ).use { readTranslations(it) }
+    }
+
+    /**
      * 只返回在 importDate（yyyy-MM-dd）当天导入的词条。
      */
     fun getTranslationsByDate(importDate: String): List<Translation> =
@@ -88,7 +114,6 @@ class TranslationDbHelper(context: Context) :
         selection: String?,
         selectionArgs: Array<String>?,
     ): List<Translation> {
-        val result = mutableListOf<Translation>()
         readableDatabase.query(
             TABLE_TRANSLATIONS,
             arrayOf(COLUMN_ID, COLUMN_CHINESE, COLUMN_ENGLISH, COLUMN_IMPORT_DATE),
@@ -97,23 +122,26 @@ class TranslationDbHelper(context: Context) :
             null,
             null,
             "$COLUMN_ID ASC",
-        ).use { cursor ->
-            val idIndex = cursor.getColumnIndexOrThrow(COLUMN_ID)
-            val chineseIndex = cursor.getColumnIndexOrThrow(COLUMN_CHINESE)
-            val englishIndex = cursor.getColumnIndexOrThrow(COLUMN_ENGLISH)
-            val importDateIndex = cursor.getColumnIndexOrThrow(COLUMN_IMPORT_DATE)
-            while (cursor.moveToNext()) {
-                result += Translation(
-                    chinese = cursor.getString(chineseIndex),
-                    english = cursor.getString(englishIndex),
-                    id = cursor.getLong(idIndex),
-                    importDate = if (cursor.isNull(importDateIndex)) {
-                        null
-                    } else {
-                        cursor.getString(importDateIndex)
-                    },
-                )
-            }
+        ).use { cursor -> return readTranslations(cursor) }
+    }
+
+    private fun readTranslations(cursor: Cursor): List<Translation> {
+        val result = mutableListOf<Translation>()
+        val idIndex = cursor.getColumnIndexOrThrow(COLUMN_ID)
+        val chineseIndex = cursor.getColumnIndexOrThrow(COLUMN_CHINESE)
+        val englishIndex = cursor.getColumnIndexOrThrow(COLUMN_ENGLISH)
+        val importDateIndex = cursor.getColumnIndexOrThrow(COLUMN_IMPORT_DATE)
+        while (cursor.moveToNext()) {
+            result += Translation(
+                chinese = cursor.getString(chineseIndex),
+                english = cursor.getString(englishIndex),
+                id = cursor.getLong(idIndex),
+                importDate = if (cursor.isNull(importDateIndex)) {
+                    null
+                } else {
+                    cursor.getString(importDateIndex)
+                },
+            )
         }
         return result
     }

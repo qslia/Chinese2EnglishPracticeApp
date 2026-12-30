@@ -17,6 +17,40 @@ object DateFormats {
         )
     }
 
+    fun nowFileTimestamp(): String {
+        val calendar = Calendar.getInstance()
+        return formatFileTimestamp(
+            year = calendar.get(Calendar.YEAR),
+            month = calendar.get(Calendar.MONTH),
+            dayOfMonth = calendar.get(Calendar.DAY_OF_MONTH),
+            hour = calendar.get(Calendar.HOUR_OF_DAY),
+            minute = calendar.get(Calendar.MINUTE),
+            second = calendar.get(Calendar.SECOND),
+        )
+    }
+
+    /**
+     * 生成导出文件名使用的时间戳：yyyy-MM-dd-HH-mm-ss。
+     * @param month 从 0 开始，与 [Calendar.MONTH] 一致。
+     */
+    fun formatFileTimestamp(
+        year: Int,
+        month: Int,
+        dayOfMonth: Int,
+        hour: Int,
+        minute: Int,
+        second: Int,
+    ): String = String.format(
+        Locale.US,
+        "%04d-%02d-%02d-%02d-%02d-%02d",
+        year,
+        month + 1,
+        dayOfMonth,
+        hour,
+        minute,
+        second,
+    )
+
     /**
      * @param month 从 0 开始，与 [Calendar.MONTH] 一致。
      */

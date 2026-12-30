@@ -42,7 +42,7 @@ class WebAdminServer(
                     response.addHeader("Cache-Control", "no-store")
                     response
                 }
-                session.method == Method.GET && uri == "/api/translations" -> handleList()
+                session.method == Method.GET && uri == "/api/translations" -> handleList(session)
                 session.method == Method.POST && uri == "/api/translations" -> handleCreate(session)
                 session.method == Method.PUT && TRANSLATION_ITEM_PATH.matches(uri) ->
                     handleUpdate(session, parseId(uri))
@@ -71,14 +71,80 @@ class WebAdminServer(
         )
     }
 
-    private fun handleList(): Response {
-        val entries = synchronized(dbLock) { dbHelper.getAllTranslations() }
+    private fun handleList(session: IHTTPSession): Response {
+        val params = session.parameters
+        val isPaged = params.containsKey("page") ||
+            params.containsKey("pageSize") ||
+            params.containsKey("sort")
+        if (!isPaged) {
+            val entries = synchronized(dbLock) { dbHelper.getAllTranslations() }
+            val array = JSONArray()
+            entries.forEach { array.put(it.toJson()) }
+            return jsonArrayResponse(array)
+        }
+
+        val requestedPage = parsePositiveInt(params["page"]?.firstOrNull(), default = 1, name = "page")
+        val pageSize = parsePositiveInt(
+            params["pageSize"]?.firstOrNull(),
+            default = DEFAULT_PAGE_SIZE,
+            name = "pageSize",
+        ).coerceAtMost(MAX_PAGE_SIZE)
+        val sort = params["sort"]?.firstOrNull()?.lowercase() ?: "asc"
+        if (sort != "asc" && sort != "desc") {
+            throw ApiException(Response.Status.BAD_REQUEST, "sort 参数应为 asc 或 desc")
+        }
+        val descending = sort == "desc"
+
+        val (entries, total, page, totalPages) = synchronized(dbLock) {
+            val totalCount = dbHelper.getTranslationCount()
+            val pages = if (totalCount == 0) 0 else (totalCount + pageSize - 1) / pageSize
+            val safePage = if (pages == 0) 1 else requestedPage.coerceIn(1, pages)
+            val offset = (safePage - 1) * pageSize
+            PagedResult(
+                entries = dbHelper.getTranslationsPage(pageSize, offset, descending),
+                total = totalCount,
+                page = safePage,
+                totalPages = pages,
+            )
+        }
         val array = JSONArray()
         entries.forEach { array.put(it.toJson()) }
+        val body = JSONObject()
+            .put("items", array)
+            .put("total", total)
+            .put("page", page)
+            .put("pageSize", pageSize)
+            .put("totalPages", totalPages)
+            .put("sort", sort)
+        val response = newFixedLengthResponse(Response.Status.OK, JSON_MIME, body.toString())
+        response.addHeader("Cache-Control", "no-store")
+        return response
+    }
+
+    private fun parsePositiveInt(raw: String?, default: Int, name: String): Int {
+        if (raw.isNullOrBlank()) {
+            return default
+        }
+        val value = raw.toIntOrNull()
+            ?: throw ApiException(Response.Status.BAD_REQUEST, "$name 参数无效")
+        if (value < 1) {
+            throw ApiException(Response.Status.BAD_REQUEST, "$name 参数必须大于 0")
+        }
+        return value
+    }
+
+    private fun jsonArrayResponse(array: JSONArray): Response {
         val response = newFixedLengthResponse(Response.Status.OK, JSON_MIME, array.toString())
         response.addHeader("Cache-Control", "no-store")
         return response
     }
+
+    private data class PagedResult(
+        val entries: List<Translation>,
+        val total: Int,
+        val page: Int,
+        val totalPages: Int,
+    )
 
     private fun handleCreate(session: IHTTPSession): Response {
         val json = parseJsonBody(session)
@@ -258,6 +324,8 @@ class WebAdminServer(
     companion object {
         private const val JSON_MIME = "application/json; charset=utf-8"
         private const val MAX_BODY_BYTES = 256 * 1024
+        private const val DEFAULT_PAGE_SIZE = 50
+        private const val MAX_PAGE_SIZE = 200
         private val TRANSLATION_ITEM_PATH = Regex("^/api/translations/\\d+$")
     }
 }
