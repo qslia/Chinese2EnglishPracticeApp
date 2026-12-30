@@ -75,8 +75,13 @@ class MainActivity : AppCompatActivity() {
         practiceDate = intent.getStringExtra(EXTRA_PRACTICE_DATE)
         configureHeader()
 
-        currentIndex = savedInstanceState?.getInt(KEY_CURRENT_INDEX, 0) ?: 0
-        isEnglishVisible = savedInstanceState?.getBoolean(KEY_ENGLISH_VISIBLE, false) ?: false
+        if (savedInstanceState != null) {
+            currentIndex = savedInstanceState.getInt(KEY_CURRENT_INDEX, 0)
+            isEnglishVisible = savedInstanceState.getBoolean(KEY_ENGLISH_VISIBLE, false)
+        } else {
+            currentIndex = getPreferences(MODE_PRIVATE).getInt(currentIndexKey(), 0)
+            isEnglishVisible = false
+        }
 
         showEnglishButton.setOnClickListener {
             if (translations.isEmpty()) {
@@ -137,6 +142,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+        saveCurrentIndex()
         repeatRunnables.forEach { repeatHandler.removeCallbacks(it) }
         previousButton.isPressed = false
         nextButton.isPressed = false
@@ -280,6 +286,22 @@ class MainActivity : AppCompatActivity() {
         englishTextView.text = item.english
         renderEnglishVisibility()
         renderProgress()
+        saveCurrentIndex()
+    }
+
+    private fun currentIndexKey(): String {
+        val date = practiceDate
+        return if (date == null) KEY_HOME_CURRENT_INDEX else "$KEY_DATE_CURRENT_INDEX_PREFIX$date"
+    }
+
+    private fun saveCurrentIndex() {
+        if (translations.isEmpty()) {
+            return
+        }
+        getPreferences(MODE_PRIVATE)
+            .edit()
+            .putInt(currentIndexKey(), currentIndex)
+            .apply()
     }
 
     private fun renderProgress() {
@@ -339,6 +361,8 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_PRACTICE_DATE = "practice_date"
         private const val KEY_CURRENT_INDEX = "current_index"
         private const val KEY_ENGLISH_VISIBLE = "english_visible"
+        private const val KEY_HOME_CURRENT_INDEX = "home_current_index"
+        private const val KEY_DATE_CURRENT_INDEX_PREFIX = "date_current_index_"
         private const val LONG_PRESS_DELAY_MS = 400L
         private const val REPEAT_INTERVAL_MS = 150L
     }
