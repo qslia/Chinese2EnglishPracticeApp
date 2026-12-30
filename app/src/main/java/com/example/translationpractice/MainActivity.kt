@@ -43,6 +43,7 @@ class MainActivity : AppCompatActivity() {
 
     private var practiceDate: String? = null
     private var translations: List<Translation> = emptyList()
+    private var totalTranslationCount = 0
     private var currentIndex = 0
     private var isEnglishVisible = false
 
@@ -240,9 +241,12 @@ class MainActivity : AppCompatActivity() {
     private fun refreshTranslations() {
         val date = practiceDate
         translations = if (date != null) {
+            totalTranslationCount = dbHelper.getTranslationCountUpToDate(date)
             dbHelper.getTranslationsByDate(date)
         } else {
-            dbHelper.getAllTranslations()
+            dbHelper.getAllTranslations().also {
+                totalTranslationCount = it.size
+            }
         }
 
         if (translations.isEmpty()) {
@@ -355,10 +359,11 @@ class MainActivity : AppCompatActivity() {
         progressContainer.visibility = View.VISIBLE
         progressBar.max = translations.lastIndex.coerceAtLeast(0)
         progressBar.progress = currentIndex
+        val item = translations[currentIndex]
         progressTextView.text = getString(
             R.string.progress_position,
-            currentIndex + 1,
-            translations.size,
+            item.id.toInt(),
+            totalTranslationCount.coerceAtLeast(translations.size),
         )
     }
 

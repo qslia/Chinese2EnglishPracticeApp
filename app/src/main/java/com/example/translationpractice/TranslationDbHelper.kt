@@ -65,6 +65,17 @@ class TranslationDbHelper(context: Context) :
         queryTranslations(selection = null, selectionArgs = null)
 
     /**
+     * 返回导入日期不晚于 importDate（yyyy-MM-dd）的句子总数。
+     */
+    fun getTranslationCountUpToDate(importDate: String): Int =
+        readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM $TABLE_TRANSLATIONS WHERE $COLUMN_IMPORT_DATE IS NOT NULL AND $COLUMN_IMPORT_DATE <= ?",
+            arrayOf(importDate),
+        ).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getInt(0) else 0
+        }
+
+    /**
      * 只返回在 importDate（yyyy-MM-dd）当天导入的词条。
      */
     fun getTranslationsByDate(importDate: String): List<Translation> =
