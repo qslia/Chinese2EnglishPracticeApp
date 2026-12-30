@@ -1,0 +1,250 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 960" width="1280" height="960" role="img" aria-labelledby="homeSketchTitle homeSketchDesc">
+  <title id="homeSketchTitle">Hand-drawn sketch of the TranslationPractice home screen</title>
+  <desc id="homeSketchDesc">A pencil-and-marker sketchbook page showing a phone running the practice screen: the Chinese title 翻译练习, buttons for importing text, opening the calendar and web admin, the prompt 你最近在忙什么？, the revealed English answer, a draggable progress bar, and previous, hide English and next buttons. Handwritten notes point out the prompt, answer, progress bar and next button.</desc>
+
+  <defs>
+    <linearGradient id="paperGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbf7ee"/>
+      <stop offset="0.55" stop-color="#f5efe2"/>
+      <stop offset="1" stop-color="#eee5d4"/>
+    </linearGradient>
+
+    <radialGradient id="warmGlow" cx="0.5" cy="0.42" r="0.75">
+      <stop offset="0" stop-color="#fffdf6" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#fffdf6" stop-opacity="0"/>
+    </radialGradient>
+
+    <pattern id="dots" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#cfc5b3" opacity="0.55"/>
+    </pattern>
+
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="8" result="noise"/>
+      <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.26  0 0 0 0 0.22  0 0 0 0 0.17  0 0 0 0.16 0"/>
+    </filter>
+
+    <filter id="rough" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed="11" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+
+    <filter id="roughSoft" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.016 0.022" numOctaves="2" seed="5" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.25" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+
+    <filter id="blur" x="-30%" y="-80%" width="160%" height="260%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+
+    <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)">
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#3c352e" stroke-width="1.2" opacity="0.32"/>
+    </pattern>
+
+    <pattern id="purpleMarker" width="24" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(-4)">
+      <rect width="24" height="13" fill="#5c43a3"/>
+      <path d="M0 3.2 Q 6 2 12 3.2 T 24 3.2" stroke="#7c63c7" stroke-width="2.1" fill="none" opacity="0.62"/>
+      <path d="M0 9.6 Q 6 8.4 12 9.6 T 24 9.6" stroke="#3f2b7b" stroke-width="1.9" fill="none" opacity="0.55"/>
+    </pattern>
+
+    <pattern id="yellowMarker" width="22" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(-6)">
+      <rect width="22" height="11" fill="#f1d27a"/>
+      <path d="M0 3.2 L 22 3.2" stroke="#fff0b6" stroke-width="2.2" opacity="0.7"/>
+      <path d="M0 8.4 L 22 8.4" stroke="#d7a93e" stroke-width="1.8" opacity="0.55"/>
+    </pattern>
+
+    <clipPath id="screenClip">
+      <rect x="444" y="92" width="412" height="796" rx="32"/>
+    </clipPath>
+
+    <style>
+      .hand { font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', 'KaiTi', 'STKaiti', cursive; }
+      .ui { font-family: 'KaiTi', 'STKaiti', 'Segoe Print', 'Comic Sans MS', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', sans-serif; }
+      .sans { font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif; }
+    </style>
+  </defs>
+
+  <!-- Sketchbook paper -->
+  <rect width="1280" height="960" fill="url(#paperGrad)"/>
+  <rect width="1280" height="960" fill="url(#dots)"/>
+  <rect width="1280" height="960" fill="url(#warmGlow)"/>
+
+  <!-- Page heading -->
+  <g filter="url(#roughSoft)">
+    <text x="56" y="64" class="hand" font-size="21" letter-spacing="3" fill="#6a4fb3">SKETCH 01</text>
+    <text x="56" y="110" class="hand" font-size="38" font-weight="700" fill="#34302a">Home &amp; practice</text>
+    <path d="M 58 124 C 150 118 262 130 378 121" fill="none" stroke="#e3ad3f" stroke-width="7" stroke-linecap="round" opacity="0.72"/>
+    <text x="1224" y="64" text-anchor="end" class="hand" font-size="20" fill="#6e675c">phone screen · light theme</text>
+    <text x="1224" y="92" text-anchor="end" class="hand" font-size="16" fill="#8d8477">hand-drawn UI sketch</text>
+  </g>
+
+  <!-- Ground shadow under the phone -->
+  <ellipse cx="676" cy="928" rx="236" ry="14" fill="#2c261f" opacity="0.20" filter="url(#blur)"/>
+
+  <!-- Phone + screen, tilted very slightly like a sketch -->
+  <g transform="rotate(-1.1 650 490)">
+
+    <!-- Rough outer frame and hatched side shadow -->
+    <g filter="url(#rough)">
+      <path d="M 874 108 L 912 137 L 912 902 L 874 891 Z" fill="url(#hatch)" opacity="0.48"/>
+      <rect x="424" y="70" width="452" height="840" rx="48" fill="#fbf8f0" stroke="#34302a" stroke-width="4.5"/>
+      <rect x="431" y="77" width="438" height="826" rx="42" fill="none" stroke="#34302a" stroke-width="1.3" opacity="0.32"/>
+      <!-- Side buttons -->
+      <line x1="876" y1="252" x2="876" y2="304" stroke="#34302a" stroke-width="5" stroke-linecap="round"/>
+      <line x1="424" y1="214" x2="424" y2="252" stroke="#34302a" stroke-width="5" stroke-linecap="round"/>
+      <line x1="424" y1="268" x2="424" y2="306" stroke="#34302a" stroke-width="5" stroke-linecap="round"/>
+      <!-- Highlight on the bezel -->
+      <path d="M 458 118 C 460 100 476 88 500 86 L 600 85" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>
+    </g>
+
+    <!-- Screen content, clipped to rounded display -->
+    <g clip-path="url(#screenClip)">
+      <rect x="444" y="92" width="412" height="796" fill="#fffdf7"/>
+
+      <g class="ui" filter="url(#roughSoft)">
+        <!-- Header: purple marker wash -->
+        <rect x="444" y="92" width="412" height="72" fill="url(#purpleMarker)"/>
+        <line x1="446" y1="163" x2="854" y2="163" stroke="#3a2874" stroke-width="1.4" opacity="0.55"/>
+
+        <!-- Status bar -->
+        <text x="464" y="115" class="sans" font-size="13" font-weight="600" fill="#f7f2ff">9:41</text>
+        <g stroke="#f7f2ff" stroke-width="1.8" fill="none" stroke-linecap="round">
+          <line x1="778" y1="115" x2="778" y2="109"/>
+          <line x1="783" y1="115" x2="783" y2="107"/>
+          <line x1="788" y1="115" x2="788" y2="105"/>
+          <line x1="793" y1="115" x2="793" y2="103"/>
+          <path d="M 802 106 Q 808 101 814 106"/>
+          <path d="M 805 110 Q 808 107 811 110"/>
+        </g>
+        <circle cx="808" cy="114.5" r="1.4" fill="#f7f2ff"/>
+        <rect x="822" y="104" width="24" height="11" rx="3" fill="none" stroke="#f7f2ff" stroke-width="1.5"/>
+        <rect x="824.5" y="106.5" width="15" height="6" rx="1.2" fill="#f7f2ff"/>
+        <line x1="848" y1="108" x2="848" y2="111" stroke="#f7f2ff" stroke-width="2" stroke-linecap="round"/>
+
+        <!-- Header title and actions -->
+        <text x="464" y="149" font-size="22.5" font-weight="700" fill="#fffdf7">翻译练习</text>
+        <text x="694" y="148" font-size="13" fill="#f1ebff">主题</text>
+        <text x="736" y="148" font-size="13" fill="#f1ebff">赞赏</text>
+        <text x="778" y="148" font-size="13" fill="#f1ebff">使用说明</text>
+
+        <!-- Top action buttons -->
+        <g fill="#fffdf7" stroke="#7b69ab" stroke-width="2.1">
+          <rect x="464" y="186" width="118" height="46" rx="12"/>
+          <rect x="590" y="186" width="118" height="46" rx="12"/>
+          <rect x="716" y="186" width="118" height="46" rx="12"/>
+        </g>
+        <g font-size="14.5" fill="#3e3566" text-anchor="middle">
+          <text x="523" y="215">导入文本</text>
+          <text x="649" y="215">导入日历</text>
+          <text x="775" y="215">网页管理</text>
+        </g>
+
+        <!-- Chinese prompt -->
+        <text x="650" y="330" font-size="33" font-weight="700" text-anchor="middle" fill="#2f2a26">你最近在忙什么？</text>
+
+        <!-- Revealed English answer on a yellow marker swipe -->
+        <path d="M 538 380 C 602 372 704 374 768 380 L 764 444 C 702 450 606 448 544 442 Z" fill="url(#yellowMarker)" opacity="0.82" transform="rotate(-0.8 650 412)"/>
+        <text x="650" y="408" font-size="21.5" text-anchor="middle" fill="#32414d">What have you been</text>
+        <text x="650" y="438" font-size="21.5" text-anchor="middle" fill="#32414d">busy with lately?</text>
+
+        <!-- Progress slider -->
+        <line x1="476" y1="640" x2="824" y2="640" stroke="#d8d1c3" stroke-width="7" stroke-linecap="round"/>
+        <line x1="476" y1="640" x2="560" y2="640" stroke="#5b3fa0" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="560" cy="640" r="11.5" fill="#5b3fa0" stroke="#fffdf7" stroke-width="2.5"/>
+        <path d="M 552 634 Q 556 630 562 630" fill="none" stroke="#9c88d8" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+        <text x="650" y="684" font-size="17" text-anchor="middle" fill="#524b5b">第 12 / 48 条</text>
+
+        <!-- Bottom navigation buttons -->
+        <g fill="url(#purpleMarker)" stroke="#3e2b78" stroke-width="2.1">
+          <rect x="464" y="778" width="116" height="46" rx="12"/>
+          <rect x="592" y="778" width="116" height="46" rx="12"/>
+          <rect x="720" y="778" width="116" height="46" rx="12"/>
+        </g>
+        <g font-size="16" fill="#fffdf7" text-anchor="middle">
+          <text x="522" y="807">上一条</text>
+          <text x="650" y="807">隐藏英文</text>
+          <text x="778" y="807">下一条</text>
+        </g>
+
+        <!-- Gesture bar -->
+        <line x1="604" y1="860" x2="696" y2="860" stroke="#34302a" stroke-width="4.5" stroke-linecap="round"/>
+      </g>
+    </g>
+
+    <!-- Screen edge, speaker, camera -->
+    <rect x="444" y="92" width="412" height="796" rx="32" fill="none" stroke="#34302a" stroke-width="3"/>
+    <line x1="610" y1="81" x2="690" y2="81" stroke="#34302a" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="710" cy="81" r="2.7" fill="#34302a"/>
+  </g>
+
+  <!-- Handwritten callouts and arrows -->
+  <g filter="url(#roughSoft)" class="hand" fill="#36312b">
+    <!-- 1: Chinese prompt -->
+    <circle cx="68" cy="220" r="17" fill="#5b3fa0"/>
+    <text x="68" y="227" text-anchor="middle" class="sans" font-size="18" font-weight="700" fill="#fffdf7">1</text>
+    <text x="98" y="226" font-size="27" font-weight="700">Chinese prompt</text>
+    <text x="98" y="254" font-size="18" fill="#6e675c">read it first — no answer yet</text>
+    <path d="M 282 274 C 352 280 442 300 506 314" fill="none" stroke="#36312b" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M 487 300 L 509 315 L 484 320" fill="none" stroke="#36312b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- 2: Reveal answer -->
+    <circle cx="68" cy="414" r="17" fill="#5b3fa0"/>
+    <text x="68" y="421" text-anchor="middle" class="sans" font-size="18" font-weight="700" fill="#fffdf7">2</text>
+    <text x="98" y="420" font-size="27" font-weight="700">Reveal the answer</text>
+    <text x="98" y="448" font-size="18" fill="#6e675c">tap once to show or hide English</text>
+    <path d="M 378 436 C 430 440 482 432 524 422" fill="none" stroke="#36312b" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M 506 412 L 528 421 L 507 433" fill="none" stroke="#36312b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Key box -->
+  <g filter="url(#roughSoft)" class="hand">
+    <rect x="912" y="170" width="330" height="140" rx="14" fill="#fffaf0" opacity="0.68" stroke="#9a9080" stroke-width="1.6" stroke-dasharray="7 7"/>
+    <text x="934" y="199" font-size="16" letter-spacing="2.5" fill="#7a7164">KEY</text>
+    <rect x="934" y="215" width="24" height="24" rx="5" fill="url(#purpleMarker)" stroke="#3e2b78" stroke-width="1.6"/>
+    <text x="970" y="234" font-size="18" fill="#36312b">purple = tappable controls</text>
+    <rect x="934" y="251" width="24" height="24" rx="5" fill="url(#yellowMarker)" stroke="#b58e37" stroke-width="1.6"/>
+    <text x="970" y="270" font-size="18" fill="#36312b">yellow = revealed answer</text>
+    <line x1="938" y1="295" x2="958" y2="295" stroke="#36312b" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="970" y="302" font-size="18" fill="#36312b">pencil = layout &amp; text</text>
+  </g>
+
+  <!-- 3: Progress bar -->
+  <g filter="url(#roughSoft)" class="hand" fill="#36312b">
+    <circle cx="920" cy="590" r="17" fill="#5b3fa0"/>
+    <text x="920" y="597" text-anchor="middle" class="sans" font-size="18" font-weight="700" fill="#fffdf7">3</text>
+    <text x="950" y="596" font-size="27" font-weight="700">Drag to jump</text>
+    <text x="950" y="624" font-size="17.5" fill="#6e675c">slide to any sentence in the list</text>
+    <path d="M 928 648 C 858 696 714 692 576 648" fill="none" stroke="#36312b" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M 593 636 L 570 646 L 589 660" fill="none" stroke="#36312b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- 4: Hold to flip fast -->
+  <g filter="url(#roughSoft)" class="hand" fill="#36312b">
+    <circle cx="920" cy="776" r="17" fill="#5b3fa0"/>
+    <text x="920" y="783" text-anchor="middle" class="sans" font-size="18" font-weight="700" fill="#fffdf7">4</text>
+    <text x="950" y="782" font-size="27" font-weight="700">Hold to flip fast</text>
+    <text x="950" y="810" font-size="17.5" fill="#6e675c">tap or hold 下一条 / 上一条</text>
+    <path d="M 930 828 C 902 838 878 830 858 813" fill="none" stroke="#36312b" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M 861 832 L 854 811 L 875 817" fill="none" stroke="#36312b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Sticky note: practice loop -->
+  <g transform="rotate(-3 204 724)" filter="url(#roughSoft)">
+    <rect x="62" y="653" width="292" height="150" rx="4" fill="#2c261f" opacity="0.16"/>
+    <rect x="58" y="650" width="292" height="150" rx="4" fill="#f3db92" stroke="#b58e37" stroke-width="2"/>
+    <rect x="58" y="650" width="292" height="150" rx="4" fill="url(#yellowMarker)" opacity="0.40"/>
+    <path d="M 156 638 L 264 640 L 260 664 L 152 662 Z" fill="#ebe4d7" opacity="0.92" stroke="#b7ae9e" stroke-width="1.2"/>
+    <g class="hand">
+      <text x="82" y="686" font-size="14.5" letter-spacing="2.2" fill="#7a5b18">PRACTICE LOOP</text>
+      <text x="82" y="719" font-size="21" fill="#3a3123">1. read 中文</text>
+      <text x="82" y="749" font-size="21" fill="#3a3123">2. reveal English</text>
+      <text x="82" y="779" font-size="21" fill="#3a3123">3. 下一条 →</text>
+    </g>
+  </g>
+
+  <!-- Signature -->
+  <text x="1224" y="930" text-anchor="end" class="hand" font-size="16" fill="#8a8174">sketch 01 / 02 · pencil + purple marker</text>
+
+  <!-- Paper grain over everything -->
+  <rect width="1280" height="960" filter="url(#grain)" opacity="0.5" pointer-events="none"/>
+</svg>

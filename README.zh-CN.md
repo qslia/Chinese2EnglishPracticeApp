@@ -8,11 +8,11 @@
 
 支持以 `中文|英文` 格式导入句子对（可在应用内导入，也可以在电脑浏览器中通过 Wi-Fi 导入），按日期练习，并通过可拖动的进度条查看当前进度。
 
-## 截图
+## 界面速写
 
 | 首页 | 网页管理 |
 | --- | --- |
-| ![首页](screenshots/home.png) | ![网页管理](screenshots/webpage-admin.png) |
+| ![首页界面手绘速写](screenshots/home-sketch.svg) | ![网页管理界面手绘速写](screenshots/webpage-admin-sketch.svg) |
 
 ## 下载与安装
 

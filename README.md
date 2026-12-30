@@ -8,11 +8,11 @@ An Android app for practicing Chinese-to-English translation using your own sent
 
 Import sentence pairs in `中文|英文` format (in the app or from a browser on your computer over Wi-Fi), practice them by date, and track your position with a draggable progress bar.
 
-## Screenshots
+## UI Sketches
 
 | Home | Web admin |
 | --- | --- |
-| ![Home](screenshots/home.png) | ![Web admin](screenshots/webpage-admin.png) |
+| ![Hand-drawn sketch of the home screen](screenshots/home-sketch.svg) | ![Hand-drawn sketch of the web admin page](screenshots/webpage-admin-sketch.svg) |
 
 ## Download and Install
 
