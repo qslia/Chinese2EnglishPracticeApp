@@ -10,9 +10,13 @@
 
 ## 界面速写
 
-| 首页 | 网页管理 |
-| --- | --- |
-| ![首页界面手绘速写](screenshots/home-sketch.svg) | ![网页管理界面手绘速写](screenshots/webpage-admin-sketch.svg) |
+**手机界面 — 首页**
+
+![首页界面手绘速写](screenshots/home-sketch.svg)
+
+**网页界面 — 网页管理**
+
+![网页管理界面手绘速写](screenshots/webpage-admin-sketch.svg)
 
 ## 下载与安装
 

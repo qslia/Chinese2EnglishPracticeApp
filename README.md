@@ -10,9 +10,13 @@ Import sentence pairs in `中文|英文` format (in the app or from a browser on
 
 ## UI Sketches
 
-| Home | Web admin |
-| --- | --- |
-| ![Hand-drawn sketch of the home screen](screenshots/home-sketch.svg) | ![Hand-drawn sketch of the web admin page](screenshots/webpage-admin-sketch.svg) |
+**Phone UI — Home**
+
+![Hand-drawn sketch of the home screen](screenshots/home-sketch.svg)
+
+**Webpage UI — Web admin**
+
+![Hand-drawn sketch of the web admin page](screenshots/webpage-admin-sketch.svg)
 
 ## Download and Install
 
