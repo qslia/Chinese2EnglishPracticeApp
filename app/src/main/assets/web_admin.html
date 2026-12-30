@@ -222,7 +222,7 @@
         justify-content: space-between;
         gap: 12px;
         flex-wrap: wrap;
-        margin-top: 14px;
+        margin: 0 0 12px;
         color: var(--muted);
         font-size: 13px;
     }
@@ -285,21 +285,6 @@
                 <button id="exportButton" type="button">导出为 .txt</button>
             </div>
         </div>
-        <div id="message" class="message" role="status" aria-live="polite"></div>
-        <div class="table-wrap">
-            <table>
-                <thead>
-                <tr>
-                    <th class="col-id">编号</th>
-                    <th class="col-date">日期</th>
-                    <th>中文</th>
-                    <th>英文</th>
-                    <th class="col-actions">操作</th>
-                </tr>
-                </thead>
-                <tbody id="tbody"></tbody>
-            </table>
-        </div>
         <div id="pagination" class="pagination" hidden>
             <label class="page-size">每页
                 <select id="pageSizeSelect">
@@ -316,6 +301,21 @@
                 <button id="nextPageButton" type="button" class="small">下一页</button>
                 <button id="lastPageButton" type="button" class="small">末页</button>
             </div>
+        </div>
+        <div id="message" class="message" role="status" aria-live="polite"></div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th class="col-id">编号</th>
+                    <th class="col-date">日期</th>
+                    <th>中文</th>
+                    <th>英文</th>
+                    <th class="col-actions">操作</th>
+                </tr>
+                </thead>
+                <tbody id="tbody"></tbody>
+            </table>
         </div>
         <div id="empty" class="empty" hidden>暂无句子</div>
     </section>
