@@ -57,6 +57,7 @@ class MainActivity : AppCompatActivity() {
 
     private val dataChangeReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
+            preserveCurrentSentence()
             refreshTranslations()
         }
     }
@@ -179,7 +180,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        // 从导入页面返回后刷新词条列表。
+        // 从导入页面返回后刷新词条列表，并保留当前正在查看的句子。
+        preserveCurrentSentence()
         refreshTranslations()
     }
 
@@ -264,6 +266,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * 刷新列表前记录当前句子，避免网页端修改后刷新时因“今日已看”过滤而自动跳到下一句。
+     */
+    private fun preserveCurrentSentence() {
+        translations.getOrNull(currentIndex)?.let { preservedViewedSentenceId = it.id }
+    }
+
     private fun refreshTranslations() {
         val date = practiceDate
         val today = DateFormats.today()
@@ -289,7 +298,7 @@ class MainActivity : AppCompatActivity() {
         } else if (preservedId != null &&
             scopeTranslations.any { it.id == preservedId && it.lastViewedDate == today }
         ) {
-            // 配置变更/切换主题时保留当前正在查看的句子，避免已标记的句子突然消失。
+            // 配置变更、切换主题或网页端修改后保留当前正在查看的句子，避免已标记的句子突然消失。
             scopeTranslations.filter { it.lastViewedDate != today || it.id == preservedId }
         } else {
             unviewed
