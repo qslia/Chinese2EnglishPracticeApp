@@ -1,6 +1,9 @@
 package com.example.translationpractice
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -12,6 +15,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 
 class DateTranslationsActivity : AppCompatActivity() {
 
@@ -25,6 +29,12 @@ class DateTranslationsActivity : AppCompatActivity() {
 
     // 当前日期词条的内存缓存，删除后直接更新缓存并刷新界面，无需重新查询数据库。
     private var cachedTranslations: List<Translation> = emptyList()
+
+    private val dataChangeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            reloadTranslations()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,10 +66,24 @@ class DateTranslationsActivity : AppCompatActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        ContextCompat.registerReceiver(
+            this,
+            dataChangeReceiver,
+            IntentFilter(WebAdminServerManager.ACTION_DATA_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+    }
+
     override fun onResume() {
         super.onResume()
-        cachedTranslations = dbHelper.getTranslationsByDate(date)
-        renderTranslations()
+        reloadTranslations()
+    }
+
+    override fun onStop() {
+        unregisterReceiver(dataChangeReceiver)
+        super.onStop()
     }
 
     override fun onDestroy() {
@@ -67,6 +91,11 @@ class DateTranslationsActivity : AppCompatActivity() {
             dbHelper.close()
         }
         super.onDestroy()
+    }
+
+    private fun reloadTranslations() {
+        cachedTranslations = dbHelper.getTranslationsByDate(date)
+        renderTranslations()
     }
 
     private fun renderTranslations() {

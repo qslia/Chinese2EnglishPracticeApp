@@ -1,6 +1,9 @@
 package com.example.translationpractice
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -12,6 +15,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
 
@@ -43,6 +47,12 @@ class MainActivity : AppCompatActivity() {
 
     private val repeatHandler = Handler(Looper.getMainLooper())
     private val repeatRunnables = mutableListOf<Runnable>()
+
+    private val dataChangeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            refreshTranslations()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -128,10 +138,25 @@ class MainActivity : AppCompatActivity() {
         refreshTranslations()
     }
 
+    override fun onStart() {
+        super.onStart()
+        ContextCompat.registerReceiver(
+            this,
+            dataChangeReceiver,
+            IntentFilter(WebAdminServerManager.ACTION_DATA_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+    }
+
     override fun onResume() {
         super.onResume()
         // 从导入页面返回后刷新词条列表。
         refreshTranslations()
+    }
+
+    override fun onStop() {
+        unregisterReceiver(dataChangeReceiver)
+        super.onStop()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

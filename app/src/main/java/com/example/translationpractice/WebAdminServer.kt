@@ -16,6 +16,7 @@ class WebAdminServer(
     private val dbHelper: TranslationDbHelper,
     private val token: String,
     private val htmlPage: String,
+    private val onDataChanged: () -> Unit,
 ) : NanoHTTPD(hostname, port) {
 
     private val dbLock = Any()
@@ -92,6 +93,7 @@ class WebAdminServer(
             )
             dbHelper.getAllTranslations().maxByOrNull { it.id }
         }
+        onDataChanged()
         val body = JSONObject()
             .put("success", true)
             .put("entry", created?.toJson() ?: JSONObject.NULL)
@@ -121,6 +123,7 @@ class WebAdminServer(
         val inserted = synchronized(dbLock) {
             dbHelper.insertImported(entries, importDate)
         }
+        onDataChanged()
         return jsonResponse(
             Response.Status.OK,
             JSONObject().put("success", true).put("count", inserted),
@@ -135,6 +138,7 @@ class WebAdminServer(
         if (!updated) {
             throw ApiException(Response.Status.NOT_FOUND, "未找到该句子")
         }
+        onDataChanged()
         val entry = Translation(
             chinese = input.chinese,
             english = input.english,
@@ -154,6 +158,7 @@ class WebAdminServer(
         if (!deleted) {
             throw ApiException(Response.Status.NOT_FOUND, "未找到该句子")
         }
+        onDataChanged()
         return jsonResponse(Response.Status.OK, JSONObject().put("success", true))
     }
 

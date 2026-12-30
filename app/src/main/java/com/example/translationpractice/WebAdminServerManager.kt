@@ -14,6 +14,7 @@ import java.security.SecureRandom
 object WebAdminServerManager {
 
     const val ACTION_STATE_CHANGED = "com.example.translationpractice.WEB_ADMIN_STATE_CHANGED"
+    const val ACTION_DATA_CHANGED = "com.example.translationpractice.WEB_ADMIN_DATA_CHANGED"
 
     private const val PREFS_NAME = "web_admin_prefs"
     private const val KEY_TOKEN = "token"
@@ -57,7 +58,9 @@ object WebAdminServerManager {
                 var lastFailure: IOException? = null
                 for (offset in 0 until PORT_COUNT) {
                     val port = PORT_START + offset
-                    val candidate = WebAdminServer(ip, port, dbHelper, token, html)
+                    val candidate = WebAdminServer(ip, port, dbHelper, token, html) {
+                        notifyDataChanged(appContext)
+                    }
                     try {
                         candidate.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
                         server = candidate
@@ -146,6 +149,12 @@ object WebAdminServerManager {
     private fun notifyState(context: Context) {
         context.sendBroadcast(
             Intent(ACTION_STATE_CHANGED).setPackage(context.packageName)
+        )
+    }
+
+    private fun notifyDataChanged(context: Context) {
+        context.sendBroadcast(
+            Intent(ACTION_DATA_CHANGED).setPackage(context.packageName)
         )
     }
 }

@@ -1,6 +1,9 @@
 package com.example.translationpractice
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.util.TypedValue
@@ -29,6 +32,12 @@ class CalendarActivity : AppCompatActivity() {
     private var onPrimaryColor = 0
     private var primaryTextColor = 0
     private var secondaryTextColor = 0
+
+    private val dataChangeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            reloadImportCounts()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,15 +72,34 @@ class CalendarActivity : AppCompatActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        ContextCompat.registerReceiver(
+            this,
+            dataChangeReceiver,
+            IntentFilter(WebAdminServerManager.ACTION_DATA_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+    }
+
     override fun onResume() {
         super.onResume()
-        importCounts = dbHelper.getImportCountsByDate()
-        renderCalendar()
+        reloadImportCounts()
+    }
+
+    override fun onStop() {
+        unregisterReceiver(dataChangeReceiver)
+        super.onStop()
     }
 
     override fun onDestroy() {
         dbHelper.close()
         super.onDestroy()
+    }
+
+    private fun reloadImportCounts() {
+        importCounts = dbHelper.getImportCountsByDate()
+        renderCalendar()
     }
 
     private fun setupWeekdayRow() {
