@@ -133,6 +133,12 @@
         margin-bottom: 8px;
     }
     .list-header h2 { margin: 0; }
+    .list-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
     .file-actions {
         display: flex;
         align-items: center;
@@ -233,7 +239,10 @@
     <section class="card">
         <div class="list-header">
             <h2>全部句子 <span id="count" class="count"></span></h2>
-            <button id="exportButton" type="button">导出为 .txt</button>
+            <div class="list-actions">
+                <button id="sortOrderButton" type="button">编号：升序 ↑</button>
+                <button id="exportButton" type="button">导出为 .txt</button>
+            </div>
         </div>
         <div id="message" class="message" role="status" aria-live="polite"></div>
         <div class="table-wrap">
@@ -264,6 +273,7 @@
     var editingId = null;
     var editDraft = null;
     var messageTimer = null;
+    var sortDirection = 'asc';
 
     var addForm = document.getElementById('addForm');
     var addLines = document.getElementById('addLines');
@@ -273,6 +283,7 @@
     var empty = document.getElementById('empty');
     var count = document.getElementById('count');
     var message = document.getElementById('message');
+    var sortOrderButton = document.getElementById('sortOrderButton');
     var exportButton = document.getElementById('exportButton');
     var pickImportFileButton = document.getElementById('pickImportFileButton');
     var importFileInput = document.getElementById('importFileInput');
@@ -484,9 +495,21 @@
         return tr;
     }
 
+    function getDisplayEntries() {
+        return entries.slice().sort(function (a, b) {
+            return sortDirection === 'asc' ? a.id - b.id : b.id - a.id;
+        });
+    }
+
+    function updateSortButton() {
+        sortOrderButton.textContent = sortDirection === 'asc'
+            ? '编号：升序 ↑'
+            : '编号：降序 ↓';
+    }
+
     function render() {
         tbody.replaceChildren();
-        entries.forEach(function (entry) {
+        getDisplayEntries().forEach(function (entry) {
             tbody.appendChild(buildRow(entry));
         });
         empty.hidden = entries.length > 0;
@@ -529,6 +552,12 @@
             showMessage(e.message, true);
         }
     }
+
+    sortOrderButton.addEventListener('click', function () {
+        sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+        updateSortButton();
+        render();
+    });
 
     exportButton.addEventListener('click', exportTxt);
 
@@ -614,6 +643,7 @@
     });
 
     addDate.value = todayString();
+    updateSortButton();
     load();
 })();
 </script>
