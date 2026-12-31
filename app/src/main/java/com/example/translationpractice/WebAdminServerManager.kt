@@ -19,7 +19,7 @@ object WebAdminServerManager {
     private const val PREFS_NAME = "web_admin_prefs"
     private const val KEY_TOKEN = "token"
     private const val HTML_ASSET = "web_admin.html"
-    private const val PORT_START = 8080
+    private const val PORT_START = 8090
     private const val PORT_COUNT = 10
 
     private val lock = Any()
