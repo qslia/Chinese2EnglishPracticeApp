@@ -11,6 +11,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
 import android.widget.ImageButton
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
@@ -21,6 +22,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var dbHelper: TranslationDbHelper
 
+    private lateinit var sentenceScrollView: ScrollView
     private lateinit var chineseTextView: TextView
     private lateinit var showEnglishButton: Button
     private lateinit var englishTextView: TextView
@@ -72,6 +74,7 @@ class MainActivity : AppCompatActivity() {
         )
         dbHelper = TranslationDbHelper(this)
 
+        sentenceScrollView = findViewById(R.id.sentenceScrollView)
         chineseTextView = findViewById(R.id.chineseTextView)
         showEnglishButton = findViewById(R.id.showEnglishButton)
         englishTextView = findViewById(R.id.englishTextView)
@@ -310,6 +313,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         introScrollView.visibility = View.GONE
+        sentenceScrollView.visibility = View.VISIBLE
         chineseTextView.visibility = View.VISIBLE
         controlsRow.visibility = View.VISIBLE
         pendingRestoreSentenceId?.let { savedId ->
@@ -471,6 +475,7 @@ class MainActivity : AppCompatActivity() {
         chineseTextView.text = item.chinese
         englishTextView.text = item.english
         renderEnglishVisibility()
+        resetSentenceScroll()
         renderProgress()
         saveCurrentIndex()
     }
@@ -507,18 +512,25 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderEnglishVisibility() {
-        englishTextView.visibility = if (isEnglishVisible) View.VISIBLE else View.INVISIBLE
+        englishTextView.visibility = if (isEnglishVisible) View.VISIBLE else View.GONE
         showEnglishButton.text = if (isEnglishVisible) {
             getString(R.string.hide_english)
         } else {
             getString(R.string.show_english)
         }
+        // 内容高度变化后刷新滚动条，确保只有超出可视区域时才显示。
+        sentenceScrollView.invalidate()
     }
 
     private fun hideEnglish() {
         isEnglishVisible = false
-        englishTextView.visibility = View.INVISIBLE
+        englishTextView.visibility = View.GONE
         showEnglishButton.text = getString(R.string.show_english)
+    }
+
+    private fun resetSentenceScroll() {
+        sentenceScrollView.scrollTo(0, 0)
+        sentenceScrollView.invalidate()
     }
 
     private fun showEmptyState(allViewedToday: Boolean = false) {
@@ -530,6 +542,7 @@ class MainActivity : AppCompatActivity() {
         if (!allViewedToday && practiceDate == null) {
             // 首页没有内容时展示使用说明。
             introScrollView.visibility = View.VISIBLE
+            sentenceScrollView.visibility = View.GONE
             chineseTextView.visibility = View.GONE
             englishTextView.visibility = View.GONE
             controlsRow.visibility = View.GONE
@@ -537,6 +550,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         introScrollView.visibility = View.GONE
+        sentenceScrollView.visibility = View.VISIBLE
         chineseTextView.visibility = View.VISIBLE
         controlsRow.visibility = View.VISIBLE
         chineseTextView.text = getString(
@@ -546,6 +560,7 @@ class MainActivity : AppCompatActivity() {
                 R.string.empty_date_translations_message
             }
         )
+        resetSentenceScroll()
     }
 
     private fun setControlsEnabled(enabled: Boolean) {
