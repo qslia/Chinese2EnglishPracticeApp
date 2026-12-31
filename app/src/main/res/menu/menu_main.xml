@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/action_review"
+        android:title="@string/review_viewed_today"
+        android:visible="false" />
+    <item
+        android:id="@+id/action_import"
+        android:title="@string/import_text" />
+    <item
+        android:id="@+id/action_calendar"
+        android:title="@string/import_calendar" />
+    <item
+        android:id="@+id/action_text_size"
+        android:title="@string/font_size" />
+    <item
+        android:id="@+id/action_theme"
+        android:title="@string/theme" />
+    <item
+        android:id="@+id/action_donate"
+        android:title="@string/donate" />
+    <item
+        android:id="@+id/action_help"
+        android:title="@string/help" />
+</menu>

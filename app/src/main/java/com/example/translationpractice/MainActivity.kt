@@ -7,15 +7,16 @@ import android.content.IntentFilter
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
-import android.widget.Button
 import android.widget.ImageButton
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
@@ -24,25 +25,17 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var sentenceScrollView: ScrollView
     private lateinit var chineseTextView: TextView
-    private lateinit var showEnglishButton: Button
+    private lateinit var showEnglishButton: ImageButton
     private lateinit var englishTextView: TextView
-    private lateinit var previousButton: Button
-    private lateinit var nextButton: Button
-    private lateinit var importButton: Button
-    private lateinit var calendarButton: Button
-    private lateinit var webAdminButton: Button
+    private lateinit var previousButton: ImageButton
+    private lateinit var nextButton: ImageButton
     private lateinit var headerTitle: TextView
     private lateinit var backButton: ImageButton
-    private lateinit var topBar: View
-    private lateinit var progressContainer: View
+    private lateinit var overflowButton: ImageButton
+    private lateinit var webAdminButton: ImageButton
     private lateinit var progressBar: SeekBar
-    private lateinit var progressTextView: TextView
     private lateinit var introScrollView: View
     private lateinit var controlsRow: View
-    private lateinit var helpButton: TextView
-    private lateinit var themeButton: TextView
-    private lateinit var donateButton: TextView
-    private lateinit var reviewViewedButton: Button
 
     private var practiceDate: String? = null
     private var translations: List<Translation> = emptyList()
@@ -80,21 +73,14 @@ class MainActivity : AppCompatActivity() {
         englishTextView = findViewById(R.id.englishTextView)
         previousButton = findViewById(R.id.previousButton)
         nextButton = findViewById(R.id.nextButton)
-        importButton = findViewById(R.id.importButton)
-        calendarButton = findViewById(R.id.calendarButton)
-        webAdminButton = findViewById(R.id.webAdminButton)
         headerTitle = findViewById(R.id.headerTitle)
         backButton = findViewById(R.id.backButton)
-        topBar = findViewById(R.id.topBar)
-        progressContainer = findViewById(R.id.progressContainer)
+        overflowButton = findViewById(R.id.overflowButton)
+        webAdminButton = findViewById(R.id.webAdminButton)
         progressBar = findViewById(R.id.progressBar)
-        progressTextView = findViewById(R.id.progressTextView)
         introScrollView = findViewById(R.id.introScrollView)
         controlsRow = findViewById(R.id.controlsRow)
-        helpButton = findViewById(R.id.helpButton)
-        themeButton = findViewById(R.id.themeButton)
-        donateButton = findViewById(R.id.donateButton)
-        reviewViewedButton = findViewById(R.id.reviewViewedButton)
+        applyTextSize(TextSizeManager.getSizeSp(this))
 
         practiceDate = intent.getStringExtra(EXTRA_PRACTICE_DATE)
         configureHeader()
@@ -126,6 +112,10 @@ class MainActivity : AppCompatActivity() {
         }
         setRepeatOnHold(previousButton) { showPreviousTranslation() }
         setRepeatOnHold(nextButton) { showNextTranslation() }
+        overflowButton.setOnClickListener { showOverflowMenu() }
+        webAdminButton.setOnClickListener {
+            startActivity(Intent(this, WebAdminActivity::class.java))
+        }
 
         progressBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
@@ -145,27 +135,6 @@ class MainActivity : AppCompatActivity() {
             }
             showNextTranslation()
             true
-        }
-
-        importButton.setOnClickListener {
-            startActivity(Intent(this, ImportActivity::class.java))
-        }
-        calendarButton.setOnClickListener {
-            startActivity(Intent(this, CalendarActivity::class.java))
-        }
-        webAdminButton.setOnClickListener {
-            startActivity(Intent(this, WebAdminActivity::class.java))
-        }
-        helpButton.setOnClickListener { showHelpDialog() }
-        themeButton.setOnClickListener { showThemeDialog() }
-        donateButton.setOnClickListener { showDonateDialog() }
-        reviewViewedButton.setOnClickListener {
-            isReviewMode = !isReviewMode
-            preservedViewedSentenceId = null
-            pendingRestoreSentenceId = null
-            currentIndex = 0
-            isEnglishVisible = false
-            refreshTranslations()
         }
 
         refreshTranslations()
@@ -217,7 +186,7 @@ class MainActivity : AppCompatActivity() {
     /**
      * 单击触发一次；按住超过一小段时间后持续触发，松开或取消时停止。
      */
-    private fun setRepeatOnHold(button: Button, action: () -> Unit) {
+    private fun setRepeatOnHold(button: View, action: () -> Unit) {
         var repeated = false
         val repeatRunnable = object : Runnable {
             override fun run() {
@@ -256,17 +225,68 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun configureHeader() {
-        val date = practiceDate
-        if (date != null) {
-            headerTitle.text = getString(R.string.practice_date_title, date)
+        resetHeaderTitle()
+        if (practiceDate != null) {
             backButton.visibility = View.VISIBLE
             backButton.setOnClickListener { finish() }
-            topBar.visibility = View.GONE
         } else {
-            headerTitle.setText(R.string.app_name)
             backButton.visibility = View.GONE
-            topBar.visibility = View.VISIBLE
         }
+    }
+
+    private fun resetHeaderTitle() {
+        val date = practiceDate
+        headerTitle.text = if (date != null) {
+            getString(R.string.practice_date_title, date)
+        } else {
+            getString(R.string.app_name)
+        }
+    }
+
+    private fun showOverflowMenu() {
+        val popup = PopupMenu(this, overflowButton)
+        popup.menuInflater.inflate(R.menu.menu_main, popup.menu)
+        val menu = popup.menu
+        if (practiceDate != null) {
+            menu.findItem(R.id.action_import).isVisible = false
+            menu.findItem(R.id.action_calendar).isVisible = false
+        }
+        val reviewItem = menu.findItem(R.id.action_review)
+        if (viewedTodayCount > 0) {
+            reviewItem.isVisible = true
+            reviewItem.title = if (isReviewMode) {
+                getString(R.string.back_to_today_practice)
+            } else {
+                getString(R.string.review_viewed_today_count, viewedTodayCount)
+            }
+        }
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.action_review -> toggleReviewMode()
+                R.id.action_import -> startActivity(
+                    Intent(this, ImportActivity::class.java)
+                )
+                R.id.action_calendar -> startActivity(
+                    Intent(this, CalendarActivity::class.java)
+                )
+                R.id.action_text_size -> showTextSizeDialog()
+                R.id.action_theme -> showThemeDialog()
+                R.id.action_donate -> showDonateDialog()
+                R.id.action_help -> showHelpDialog()
+                else -> return@setOnMenuItemClickListener false
+            }
+            true
+        }
+        popup.show()
+    }
+
+    private fun toggleReviewMode() {
+        isReviewMode = !isReviewMode
+        preservedViewedSentenceId = null
+        pendingRestoreSentenceId = null
+        currentIndex = 0
+        isEnglishVisible = false
+        refreshTranslations()
     }
 
     /**
@@ -292,7 +312,6 @@ class MainActivity : AppCompatActivity() {
             isReviewMode = false
         }
         viewedTodayCount = viewedToday.size
-        updateReviewButton()
 
         val unviewed = scopeTranslations.filter { it.lastViewedDate != today }
         val preservedId = preservedViewedSentenceId
@@ -336,6 +355,27 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun showTextSizeDialog() {
+        val options = TextSizeManager.getOptions()
+        val labels = options.map { getString(it.labelRes) }.toTypedArray()
+        val checked = TextSizeManager.indexOf(TextSizeManager.getSizeSp(this))
+        AlertDialog.Builder(this)
+            .setTitle(R.string.font_size)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                dialog.dismiss()
+                val selected = options[which].sizeSp
+                TextSizeManager.setSizeSp(this, selected)
+                applyTextSize(selected)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun applyTextSize(sizeSp: Int) {
+        chineseTextView.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp.toFloat())
+        englishTextView.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp.toFloat())
+    }
+
     private fun showThemeDialog() {
         val options = ThemeManager.getOptions()
         val labels = options.map { getString(it.labelRes) }.toTypedArray()
@@ -363,19 +403,6 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun updateReviewButton() {
-        if (viewedTodayCount <= 0) {
-            reviewViewedButton.visibility = View.GONE
-            return
-        }
-        reviewViewedButton.visibility = View.VISIBLE
-        reviewViewedButton.text = if (isReviewMode) {
-            getString(R.string.back_to_today_practice)
-        } else {
-            getString(R.string.review_viewed_today_count, viewedTodayCount)
-        }
-    }
-
     private fun markCurrentTranslationViewed() {
         if (isReviewMode) {
             return
@@ -390,7 +417,6 @@ class MainActivity : AppCompatActivity() {
                 if (it.id == item.id) it.copy(lastViewedDate = today) else it
             }
             viewedTodayCount += 1
-            updateReviewButton()
         }
     }
 
@@ -500,24 +526,27 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderProgress() {
-        progressContainer.visibility = View.VISIBLE
+        progressBar.visibility = View.VISIBLE
         progressBar.max = translations.lastIndex.coerceAtLeast(0)
         progressBar.progress = currentIndex
         val item = translations[currentIndex]
-        progressTextView.text = getString(
-            R.string.progress_position,
-            item.id.toInt(),
-            totalTranslationCount.coerceAtLeast(translations.size),
-        )
+        val total = totalTranslationCount.coerceAtLeast(translations.size)
+        val date = practiceDate
+        headerTitle.text = if (date != null) {
+            getString(R.string.practice_date_progress, date, item.id.toInt(), total)
+        } else {
+            getString(R.string.progress_position, item.id.toInt(), total)
+        }
     }
 
     private fun renderEnglishVisibility() {
         englishTextView.visibility = if (isEnglishVisible) View.VISIBLE else View.GONE
-        showEnglishButton.text = if (isEnglishVisible) {
-            getString(R.string.hide_english)
-        } else {
-            getString(R.string.show_english)
-        }
+        showEnglishButton.setImageResource(
+            if (isEnglishVisible) R.drawable.ic_visibility_off else R.drawable.ic_visibility
+        )
+        showEnglishButton.contentDescription = getString(
+            if (isEnglishVisible) R.string.hide_english else R.string.show_english
+        )
         // 内容高度变化后刷新滚动条，确保只有超出可视区域时才显示。
         sentenceScrollView.invalidate()
     }
@@ -525,7 +554,8 @@ class MainActivity : AppCompatActivity() {
     private fun hideEnglish() {
         isEnglishVisible = false
         englishTextView.visibility = View.GONE
-        showEnglishButton.text = getString(R.string.show_english)
+        showEnglishButton.setImageResource(R.drawable.ic_visibility)
+        showEnglishButton.contentDescription = getString(R.string.show_english)
     }
 
     private fun resetSentenceScroll() {
@@ -535,7 +565,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun showEmptyState(allViewedToday: Boolean = false) {
         currentIndex = 0
-        progressContainer.visibility = View.GONE
+        progressBar.visibility = View.GONE
+        resetHeaderTitle()
         setControlsEnabled(false)
         hideEnglish()
 

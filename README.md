@@ -35,7 +35,7 @@ Import sentence pairs in `中文|英文` format (in the app or from a browser on
   - Example: `你好|Hello`
   - Strict format validation before the import is saved.
 - **Export / backup**: in 导入文本 tap **导出为 TXT** to save all sentences as `中文|英文` lines to a `.txt` file of your choice. Uninstalling clears local data; reinstall and use 从文件读取 + 导入 on the saved file to restore everything.
-- **Donate**: tap **赞赏** in the header to show the author's WeChat 赞赏码.
+- **Donate**: tap **⋮** in the top-right corner and choose **赞赏** to show the author's WeChat 赞赏码.
 - **Local storage**: imported entries are stored in SQLite with their import date (`yyyy-MM-dd`).
 - **Global continuous numbering**:
   - IDs start at `1`.
@@ -47,15 +47,16 @@ Import sentence pairs in `中文|英文` format (in the app or from a browser on
   - Delete a sentence individually with a confirmation dialog (`确定要删除这条内容吗？`).
   - Start practicing that day's remaining sentences from the list screen.
 - **Practice mode** (home or a specific date):
-  - Show/hide the English answer.
-  - Navigate with 上一条 / 下一条; press and hold to auto-repeat.
-  - Drag the progress bar to jump directly to any entry.
-  - Progress label shows `第 X / Y 条` using the sentence's global number and the cumulative count up to the practiced date.
+  - The sentence fills most of the screen: a slim top bar shows the progress in its title plus a ⋮ overflow menu, a thin progress bar sits right under it, and the bottom row has three icon buttons.
+  - Show/hide the English answer with the eye icon.
+  - Navigate with the left/right arrow buttons; press and hold to auto-repeat.
+  - Drag the thin progress bar to jump directly to any entry.
+  - The title shows `第 X / Y 条` using the sentence's global number and the cumulative count up to the practiced date; date practice also shows the date in front.
   - Revealing the English answer marks the sentence as viewed today; viewed sentences are skipped in practice until the next local day, and a completion message appears when all are done.
-  - When sentences have been viewed today, a 复习今日已看 button lets you practice them again without clearing the viewed state; tap 返回今日练习 to go back.
+  - When sentences have been viewed today, **复习今日已看** appears in the ⋮ menu and lets you practice them again without clearing the viewed state; choose **返回今日练习** to go back.
   - Reopening the app resumes the last visited sentence (the home list and each date's practice list keep separate positions).
 - **Web admin over Wi-Fi**:
-  - Tap 网页管理 to start an embedded HTTP server (NanoHTTPD) and show the URL with an access token.
+  - Tap the Wi-Fi icon at the top right to open **网页管理**, then tap **启动服务** to start an embedded HTTP server (NanoHTTPD) and show the URL with an access token.
   - Open the URL in a browser on a computer connected to the same Wi-Fi/hotspot to add, edit, and delete sentences directly in the phone's SQLite database.
   - Adding uses the same `中文|英文` format as in-app import (one `|` separator per line). Paste multiple lines to add them as a batch; blank lines are ignored and all lines are validated before saving.
   - The add box is a multi-line text area with fixed height and scrolling; pasted lines are validated with line-numbered errors and inserted in one transaction.
@@ -66,14 +67,15 @@ Import sentence pairs in `中文|英文` format (in the app or from a browser on
   - All requests require the token from the URL; requests without a valid token receive `401`.
   - Runs in a foreground service with a notification, so it keeps working when the app is in the background. Tap the notification to open the control screen and stop it there.
   - Changes use the same rules as the app: new entries append after the last ID, deletes renumber remaining entries `1..N`, and open app screens refresh from SQLite immediately after web admin changes (returning to a screen also reloads it).
-- **Themes**: tap 主题 in the header to switch between Light (default), Dark, Mori Soft, and Mori Forest; the choice is saved across launches. The default Light theme no longer follows the system dark-mode setting.
-- **Home guide**: when there is no content, the home screen displays usage instructions; the same guide is available anytime via the 使用说明 link in the header.
+- **Font size**: tap **⋮ → 字体大小** to choose the sentence text size (24 / 28 / 32 / 40 / 48sp, default 32sp) for both Chinese and English; the choice is saved across launches.
+- **Themes**: tap **⋮ → 主题** to switch between Light (default), Dark, Mori Soft, and Mori Forest; the choice is saved across launches. The default Light theme no longer follows the system dark-mode setting.
+- **Home guide**: when there is no content, the home screen displays usage instructions; the same guide is available anytime via **⋮ → 使用说明**.
 
 ## Screens
 
 | Screen | Purpose |
 | --- | --- |
-| `MainActivity` | Home and practice screen (all entries or filtered by date); 使用说明 / 赞赏 in the header |
+| `MainActivity` | Home and practice screen (all entries or filtered by date); slim top bar with progress title, ⋮ menu (导入文本 / 导入日历 / 复习今日已看 / 主题 / 赞赏 / 使用说明) and a Wi-Fi icon on the right (网页管理); menu items include 字体大小 |
 | `ImportActivity` | Paste text, import from a `.txt` file, or export all sentences to `.txt` |
 | `CalendarActivity` | Month calendar showing dates with imports |
 | `DateTranslationsActivity` | List, delete, and practice entries for a selected date |
@@ -220,7 +222,7 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 3. Tap **导入** to save the entries with today's date.
 4. Tap **导入日历** and select a circled date to view that day's sentences.
 5. Delete unwanted sentences or tap **开始练习** to practice them.
-6. To manage entries from a computer, tap **网页管理** → **启动服务**, then open the shown URL (including the token) in a browser on the same Wi-Fi network:
+6. To manage entries from a computer, tap the Wi-Fi icon at the top right to open **网页管理** → **启动服务**, then open the shown URL (including the token) in a browser on the same Wi-Fi network:
    - Paste one or more `中文|英文` lines into the add box and tap **添加** (the date is fixed to today; new sentences are saved with today's date).
    - Or tap **从 .txt 文件读取** to load a `.txt` file (UTF-8) into the add box, then tap **添加**.
    - Tap **导出为 .txt** to download all sentences as `中文|英文` lines (`TranslationPractice-YYYY-MM-DD-HH-mm-ss.txt`).
