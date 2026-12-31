@@ -5,24 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>翻译练习 · 网页管理</title>
 <style>
-    :root {
-        --primary: #6200ee;
-        --primary-dark: #4a00b0;
-        --primary-soft: rgba(98, 0, 238, 0.25);
-        --on-primary: #ffffff;
-        --danger: #d32f2f;
-        --danger-border: #f0c4c4;
-        --danger-bg: #fdecec;
-        --success: #2e7d32;
-        --border: #e0e0e0;
-        --bg: #f5f5f7;
-        --surface: #ffffff;
-        --surface-alt: #fafafa;
-        --surface-hover: #f5f5f5;
-        --text: #222222;
-        --muted: #666666;
 /*__THEME_VARS__*/
-    }
     * { box-sizing: border-box; }
     body {
         margin: 0;
@@ -36,6 +19,13 @@
         margin: 0 auto;
         padding: 24px 16px 48px;
     }
+    .page-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
     header h1 {
         margin: 0 0 6px;
         font-size: 24px;
@@ -44,6 +34,22 @@
         margin: 0;
         color: var(--muted);
         font-size: 14px;
+    }
+    .theme-picker {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--muted);
+        font-size: 13px;
+    }
+    .theme-picker select {
+        height: 34px;
+        padding: 0 8px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--text);
+        font-size: 13px;
     }
     .card {
         margin-top: 20px;
@@ -267,12 +273,35 @@
         .add-form { grid-template-columns: 1fr; }
     }
 </style>
+<script>
+(function () {
+    try {
+        var saved = window.localStorage.getItem('translation_practice_web_theme');
+        if (['light', 'dark', 'mori_soft', 'mori_forest'].indexOf(saved) >= 0) {
+            document.documentElement.setAttribute('data-theme', saved);
+        }
+    } catch (e) {
+        // 本地存储不可用时使用默认浅色主题。
+    }
+})();
+</script>
 </head>
 <body>
 <div class="page">
-    <header>
-        <h1>翻译练习 · 网页管理</h1>
-        <p class="subtitle">在此添加、编辑或删除句子，修改会直接保存到手机数据库。</p>
+    <header class="page-header">
+        <div>
+            <h1>翻译练习 · 网页管理</h1>
+            <p class="subtitle">在此添加、编辑或删除句子，修改会直接保存到手机数据库。</p>
+        </div>
+        <div class="theme-picker">
+            <span>主题</span>
+            <select id="themeSelect" aria-label="主题">
+                <option value="light">浅色（默认）</option>
+                <option value="dark">深色</option>
+                <option value="mori_soft">Mori Soft</option>
+                <option value="mori_forest">Mori Forest</option>
+            </select>
+        </div>
     </header>
 
     <section class="card">
@@ -354,6 +383,10 @@
     var messageTimer = null;
     var sortDirection = 'asc';
 
+    var THEME_STORAGE_KEY = 'translation_practice_web_theme';
+    var THEME_IDS = ['light', 'dark', 'mori_soft', 'mori_forest'];
+
+    var themeSelect = document.getElementById('themeSelect');
     var addForm = document.getElementById('addForm');
     var addLines = document.getElementById('addLines');
     var addDateDisplay = document.getElementById('addDateDisplay');
@@ -797,6 +830,36 @@
 
     window.addEventListener('resize', resizeEditTextareas);
 
+    function applyTheme(theme) {
+        var selected = THEME_IDS.indexOf(theme) >= 0 ? theme : 'light';
+        document.documentElement.setAttribute('data-theme', selected);
+        if (themeSelect) {
+            themeSelect.value = selected;
+        }
+    }
+
+    function loadTheme() {
+        var saved = null;
+        try {
+            saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+        } catch (e) {
+            saved = null;
+        }
+        applyTheme(saved || 'light');
+    }
+
+    if (themeSelect) {
+        themeSelect.addEventListener('change', function () {
+            applyTheme(themeSelect.value);
+            try {
+                window.localStorage.setItem(THEME_STORAGE_KEY, themeSelect.value);
+            } catch (e) {
+                // 本地存储不可用时仅在当前页面切换主题。
+            }
+        });
+    }
+
+    loadTheme();
     addDateDisplay.textContent = todayString();
     updateSortButton();
     load();

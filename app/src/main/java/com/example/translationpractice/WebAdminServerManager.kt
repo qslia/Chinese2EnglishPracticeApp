@@ -95,7 +95,6 @@ object WebAdminServerManager {
                         notifyDataChanged(appContext)
                     }
                     candidate.easyCredentialsProvider = { getEasyCredentials(appContext) }
-                    candidate.themeProvider = { ThemeManager.getTheme(appContext) }
                     try {
                         candidate.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
                         server = candidate

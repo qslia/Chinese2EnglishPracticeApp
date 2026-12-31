@@ -22,9 +22,6 @@ class WebAdminServer(
     @Volatile
     var easyCredentialsProvider: () -> Pair<String, String>? = { null }
 
-    @Volatile
-    var themeProvider: () -> String = { ThemeManager.THEME_LIGHT }
-
     private val dbLock = Any()
 
     override fun serve(session: IHTTPSession): Response {
@@ -73,10 +70,7 @@ class WebAdminServer(
     }
 
     private fun adminPageResponse(): Response {
-        val themedHtml = htmlPage.replace(
-            WebTheme.PLACEHOLDER,
-            WebTheme.cssVariables(themeProvider()).trimStart(),
-        )
+        val themedHtml = htmlPage.replace(WebTheme.PLACEHOLDER, WebTheme.css())
         val response = newFixedLengthResponse(
             Response.Status.OK,
             HTML_MIME,
@@ -201,6 +195,25 @@ class WebAdminServer(
         val usernameLabel = if (chinese) "账号" else "Username"
         val passwordLabel = if (chinese) "密码" else "Password"
         val submitLabel = if (chinese) "登录" else "Login"
+        val themeLabel = if (chinese) "主题" else "Theme"
+        val themeOptions = if (chinese) {
+            listOf(
+                "light" to "浅色（默认）",
+                "dark" to "深色",
+                "mori_soft" to "Mori Soft",
+                "mori_forest" to "Mori Forest",
+            )
+        } else {
+            listOf(
+                "light" to "Light (default)",
+                "dark" to "Dark",
+                "mori_soft" to "Mori Soft",
+                "mori_forest" to "Mori Forest",
+            )
+        }
+        val themeOptionsHtml = themeOptions.joinToString("\n") { (value, label) ->
+            """<option value="$value">$label</option>"""
+        }
         val errorHtml = if (error.isNullOrEmpty()) {
             ""
         } else {
@@ -219,7 +232,7 @@ class WebAdminServer(
         } else {
             """<p class="notice">$notEnabledMessage</p>"""
         }
-        val themeCss = WebTheme.cssVariables(themeProvider())
+        val themeCss = WebTheme.css()
         return """
 <!DOCTYPE html>
 <html lang="$lang">
@@ -228,9 +241,7 @@ class WebAdminServer(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>$title</title>
 <style>
-    :root {
 $themeCss
-    }
     * { box-sizing: border-box; }
     body {
         margin: 0;
@@ -252,6 +263,24 @@ $themeCss
         border: 1px solid var(--border);
         border-radius: 12px;
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .theme-picker {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+        margin-bottom: 12px;
+        color: var(--muted);
+        font-size: 13px;
+    }
+    .theme-picker select {
+        height: 34px;
+        padding: 0 8px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--text);
+        font-size: 13px;
     }
     h1 {
         margin: 0 0 20px;
@@ -304,13 +333,57 @@ $themeCss
         font-size: 14px;
     }
 </style>
+<script>
+(function () {
+    try {
+        var saved = window.localStorage.getItem('translation_practice_web_theme');
+        if (['light', 'dark', 'mori_soft', 'mori_forest'].indexOf(saved) >= 0) {
+            document.documentElement.setAttribute('data-theme', saved);
+        }
+    } catch (e) {
+        // 本地存储不可用时使用默认浅色主题。
+    }
+})();
+</script>
 </head>
 <body>
 <div class="card">
+<div class="theme-picker">
+<span>$themeLabel</span>
+<select id="themeSelect" aria-label="$themeLabel">
+$themeOptionsHtml
+</select>
+</div>
 <h1>$title</h1>
 $errorHtml
 $content
 </div>
+<script>
+(function () {
+    var select = document.getElementById('themeSelect');
+    var allowed = ['light', 'dark', 'mori_soft', 'mori_forest'];
+    function apply(theme) {
+        var selected = allowed.indexOf(theme) >= 0 ? theme : 'light';
+        document.documentElement.setAttribute('data-theme', selected);
+        select.value = selected;
+    }
+    var saved = null;
+    try {
+        saved = window.localStorage.getItem('translation_practice_web_theme');
+    } catch (e) {
+        saved = null;
+    }
+    apply(saved || 'light');
+    select.addEventListener('change', function () {
+        apply(select.value);
+        try {
+            window.localStorage.setItem('translation_practice_web_theme', select.value);
+        } catch (e) {
+            // 本地存储不可用时仅在当前页面切换主题。
+        }
+    });
+})();
+</script>
 </body>
 </html>
         """.trimIndent()
