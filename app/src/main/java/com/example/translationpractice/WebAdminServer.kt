@@ -22,6 +22,9 @@ class WebAdminServer(
     @Volatile
     var easyCredentialsProvider: () -> Pair<String, String>? = { null }
 
+    @Volatile
+    var themeProvider: () -> String = { ThemeManager.THEME_LIGHT }
+
     private val dbLock = Any()
 
     override fun serve(session: IHTTPSession): Response {
@@ -70,10 +73,14 @@ class WebAdminServer(
     }
 
     private fun adminPageResponse(): Response {
+        val themedHtml = htmlPage.replace(
+            WebTheme.PLACEHOLDER,
+            WebTheme.cssVariables(themeProvider()).trimStart(),
+        )
         val response = newFixedLengthResponse(
             Response.Status.OK,
             HTML_MIME,
-            htmlPage,
+            themedHtml,
         )
         response.addHeader("Cache-Control", "no-store")
         return response
@@ -212,6 +219,7 @@ class WebAdminServer(
         } else {
             """<p class="notice">$notEnabledMessage</p>"""
         }
+        val themeCss = WebTheme.cssVariables(themeProvider())
         return """
 <!DOCTYPE html>
 <html lang="$lang">
@@ -220,6 +228,9 @@ class WebAdminServer(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>$title</title>
 <style>
+    :root {
+$themeCss
+    }
     * { box-sizing: border-box; }
     body {
         margin: 0;
@@ -228,8 +239,8 @@ class WebAdminServer(
         align-items: center;
         justify-content: center;
         padding: 24px 16px;
-        background: #f5f5f7;
-        color: #222222;
+        background: var(--bg);
+        color: var(--text);
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
             "Microsoft YaHei", sans-serif;
     }
@@ -237,8 +248,8 @@ class WebAdminServer(
         width: 100%;
         max-width: 380px;
         padding: 28px 24px;
-        background: #ffffff;
-        border: 1px solid #e0e0e0;
+        background: var(--surface);
+        border: 1px solid var(--border);
         border-radius: 12px;
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     }
@@ -249,38 +260,38 @@ class WebAdminServer(
     label {
         display: block;
         margin: 12px 0 6px;
-        color: #666666;
+        color: var(--muted);
         font-size: 14px;
     }
     input {
         width: 100%;
         height: 42px;
         padding: 0 10px;
-        border: 1px solid #e0e0e0;
+        border: 1px solid var(--border);
         border-radius: 8px;
         font-size: 15px;
-        color: #222222;
-        background: #ffffff;
+        color: var(--text);
+        background: var(--surface);
     }
     input:focus {
-        outline: 2px solid rgba(98, 0, 238, 0.25);
-        border-color: #6200ee;
+        outline: 2px solid var(--primary-soft);
+        border-color: var(--primary);
     }
     button {
         width: 100%;
         height: 42px;
         margin-top: 20px;
-        border: 1px solid #6200ee;
+        border: 1px solid var(--primary);
         border-radius: 8px;
-        background: #6200ee;
-        color: #ffffff;
+        background: var(--primary);
+        color: var(--on-primary);
         font-size: 15px;
         cursor: pointer;
     }
-    button:hover { background: #4a00b0; }
+    button:hover { background: var(--primary-dark); }
     .notice {
         margin: 0;
-        color: #666666;
+        color: var(--muted);
         font-size: 15px;
         line-height: 1.6;
     }
@@ -288,8 +299,8 @@ class WebAdminServer(
         margin: 0 0 12px;
         padding: 10px 12px;
         border-radius: 8px;
-        background: #fdecec;
-        color: #d32f2f;
+        background: var(--danger-bg);
+        color: var(--danger);
         font-size: 14px;
     }
 </style>
