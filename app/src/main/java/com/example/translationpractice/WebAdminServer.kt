@@ -19,35 +19,41 @@ class WebAdminServer(
     private val onDataChanged: () -> Unit,
 ) : NanoHTTPD(hostname, port) {
 
+    @Volatile
+    var easyCredentialsProvider: () -> Pair<String, String>? = { null }
+
     private val dbLock = Any()
 
     override fun serve(session: IHTTPSession): Response {
-        if (!isTokenValid(session)) {
-            return if (session.uri.startsWith("/api/")) {
-                jsonError(Response.Status.UNAUTHORIZED, "token 无效")
-            } else {
-                newFixedLengthResponse(Response.Status.UNAUTHORIZED, MIME_PLAINTEXT, "Unauthorized")
-            }
-        }
-
         val uri = session.uri
+        val method = session.method
         return try {
             when {
-                session.method == Method.GET && (uri == "/" || uri == "/index.html") -> {
-                    val response = newFixedLengthResponse(
-                        Response.Status.OK,
-                        "text/html; charset=utf-8",
-                        htmlPage,
-                    )
-                    response.addHeader("Cache-Control", "no-store")
-                    response
+                method == Method.GET && (uri == "/" || uri == "/index.html") -> {
+                    if (isTokenValid(session)) {
+                        adminPageResponse()
+                    } else {
+                        serveLoginPage(session, error = null)
+                    }
                 }
-                session.method == Method.GET && uri == "/api/translations" -> handleList(session)
-                session.method == Method.POST && uri == "/api/translations" -> handleCreate(session)
-                session.method == Method.PUT && TRANSLATION_ITEM_PATH.matches(uri) ->
-                    handleUpdate(session, parseId(uri))
-                session.method == Method.DELETE && TRANSLATION_ITEM_PATH.matches(uri) ->
-                    handleDelete(parseId(uri))
+                method == Method.GET && uri == "/login" -> {
+                    serveLoginPage(session, error = null)
+                }
+                method == Method.POST && uri == "/login" -> handleLogin(session)
+                uri.startsWith("/api/") -> {
+                    if (!isTokenValid(session)) {
+                        jsonError(Response.Status.UNAUTHORIZED, "Invalid token")
+                    } else {
+                        handleApi(session, uri)
+                    }
+                }
+                !isTokenValid(session) -> {
+                    newFixedLengthResponse(
+                        Response.Status.UNAUTHORIZED,
+                        MIME_PLAINTEXT,
+                        "Unauthorized",
+                    )
+                }
                 else -> jsonError(Response.Status.NOT_FOUND, "接口不存在")
             }
         } catch (e: ApiException) {
@@ -63,12 +69,240 @@ class WebAdminServer(
         }
     }
 
+    private fun adminPageResponse(): Response {
+        val response = newFixedLengthResponse(
+            Response.Status.OK,
+            HTML_MIME,
+            htmlPage,
+        )
+        response.addHeader("Cache-Control", "no-store")
+        return response
+    }
+
+    private fun handleApi(session: IHTTPSession, uri: String): Response =
+        when {
+            session.method == Method.GET && uri == "/api/translations" -> handleList(session)
+            session.method == Method.POST && uri == "/api/translations" -> handleCreate(session)
+            session.method == Method.PUT && TRANSLATION_ITEM_PATH.matches(uri) ->
+                handleUpdate(session, parseId(uri))
+            session.method == Method.DELETE && TRANSLATION_ITEM_PATH.matches(uri) ->
+                handleDelete(parseId(uri))
+            else -> jsonError(Response.Status.NOT_FOUND, "接口不存在")
+        }
+
     private fun isTokenValid(session: IHTTPSession): Boolean {
         val provided = session.parameters["token"]?.firstOrNull() ?: return false
         return MessageDigest.isEqual(
             provided.toByteArray(Charsets.UTF_8),
             token.toByteArray(Charsets.UTF_8),
         )
+    }
+
+    private fun isChineseRequest(session: IHTTPSession): Boolean {
+        val acceptLanguage = session.headers["accept-language"]?.trim().orEmpty()
+        return acceptLanguage.startsWith("zh", ignoreCase = true)
+    }
+
+    private fun serveLoginPage(session: IHTTPSession, error: String?): Response {
+        val chinese = isChineseRequest(session)
+        val configured = easyCredentialsProvider() != null
+        return loginPageResponse(chinese, configured, error)
+    }
+
+    private fun loginPageResponse(chinese: Boolean, configured: Boolean, error: String?): Response {
+        val response = newFixedLengthResponse(
+            Response.Status.OK,
+            HTML_MIME,
+            loginPageHtml(chinese, configured, error),
+        )
+        response.addHeader("Cache-Control", "no-store")
+        response.addHeader("X-Frame-Options", "DENY")
+        return response
+    }
+
+    private fun handleLogin(session: IHTTPSession): Response {
+        val chinese = isChineseRequest(session)
+        val credentials = easyCredentialsProvider()
+        if (credentials == null) {
+            return loginPageResponse(chinese, configured = false, error = null)
+        }
+
+        val contentLength = session.headers["content-length"]?.toLongOrNull() ?: 0L
+        if (contentLength > MAX_BODY_BYTES) {
+            return loginPageResponse(chinese, configured = true, error = invalidRequestMessage(chinese))
+        }
+        val parsed = try {
+            session.parseBody(HashMap<String, String>())
+            true
+        } catch (e: Exception) {
+            false
+        }
+        if (!parsed) {
+            return loginPageResponse(chinese, configured = true, error = invalidRequestMessage(chinese))
+        }
+
+        val username = session.parameters["username"]?.firstOrNull()
+        val password = session.parameters["password"]?.firstOrNull()
+        if (username == null || password == null) {
+            return loginPageResponse(chinese, configured = true, error = invalidRequestMessage(chinese))
+        }
+
+        val usernameMatches = MessageDigest.isEqual(
+            username.toByteArray(Charsets.UTF_8),
+            credentials.first.toByteArray(Charsets.UTF_8),
+        )
+        val passwordMatches = MessageDigest.isEqual(
+            password.toByteArray(Charsets.UTF_8),
+            credentials.second.toByteArray(Charsets.UTF_8),
+        )
+        if (!usernameMatches || !passwordMatches) {
+            return loginPageResponse(
+                chinese,
+                configured = true,
+                error = incorrectCredentialsMessage(chinese),
+            )
+        }
+
+        val response = newFixedLengthResponse(Response.Status.FOUND, HTML_MIME, "")
+        response.addHeader("Location", "/?token=$token")
+        response.addHeader("Cache-Control", "no-store")
+        response.addHeader("X-Frame-Options", "DENY")
+        return response
+    }
+
+    private fun invalidRequestMessage(chinese: Boolean): String =
+        if (chinese) "请求无效" else "Invalid request"
+
+    private fun incorrectCredentialsMessage(chinese: Boolean): String =
+        if (chinese) "账号或密码错误" else "Incorrect account or password"
+
+    private fun escapeHtml(value: String): String =
+        value.replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+            .replace("'", "&#39;")
+
+    private fun loginPageHtml(chinese: Boolean, configured: Boolean, error: String?): String {
+        val lang = if (chinese) "zh-CN" else "en"
+        val title = if (chinese) "粘贴工具 · 登录" else "Paste Tool · Login"
+        val notEnabledMessage = if (chinese) {
+            "尚未启用快捷访问。请先在手机的网页管理中设置账号和密码。"
+        } else {
+            "Easy access is not enabled. Set an account and password in Web Admin on the phone first."
+        }
+        val usernameLabel = if (chinese) "账号" else "Username"
+        val passwordLabel = if (chinese) "密码" else "Password"
+        val submitLabel = if (chinese) "登录" else "Login"
+        val errorHtml = if (error.isNullOrEmpty()) {
+            ""
+        } else {
+            """<p class="error" role="alert">${escapeHtml(error)}</p>"""
+        }
+        val content = if (configured) {
+            """
+<form method="post" action="/login" autocomplete="on">
+    <label for="username">$usernameLabel</label>
+    <input id="username" name="username" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+    <label for="password">$passwordLabel</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button type="submit">$submitLabel</button>
+</form>
+            """.trimIndent()
+        } else {
+            """<p class="notice">$notEnabledMessage</p>"""
+        }
+        return """
+<!DOCTYPE html>
+<html lang="$lang">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title</title>
+<style>
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 16px;
+        background: #f5f5f7;
+        color: #222222;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+            "Microsoft YaHei", sans-serif;
+    }
+    .card {
+        width: 100%;
+        max-width: 380px;
+        padding: 28px 24px;
+        background: #ffffff;
+        border: 1px solid #e0e0e0;
+        border-radius: 12px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    h1 {
+        margin: 0 0 20px;
+        font-size: 22px;
+    }
+    label {
+        display: block;
+        margin: 12px 0 6px;
+        color: #666666;
+        font-size: 14px;
+    }
+    input {
+        width: 100%;
+        height: 42px;
+        padding: 0 10px;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 15px;
+        color: #222222;
+        background: #ffffff;
+    }
+    input:focus {
+        outline: 2px solid rgba(98, 0, 238, 0.25);
+        border-color: #6200ee;
+    }
+    button {
+        width: 100%;
+        height: 42px;
+        margin-top: 20px;
+        border: 1px solid #6200ee;
+        border-radius: 8px;
+        background: #6200ee;
+        color: #ffffff;
+        font-size: 15px;
+        cursor: pointer;
+    }
+    button:hover { background: #4a00b0; }
+    .notice {
+        margin: 0;
+        color: #666666;
+        font-size: 15px;
+        line-height: 1.6;
+    }
+    .error {
+        margin: 0 0 12px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: #fdecec;
+        color: #d32f2f;
+        font-size: 14px;
+    }
+</style>
+</head>
+<body>
+<div class="card">
+<h1>$title</h1>
+$errorHtml
+$content
+</div>
+</body>
+</html>
+        """.trimIndent()
     }
 
     private fun handleList(session: IHTTPSession): Response {
@@ -323,6 +557,7 @@ class WebAdminServer(
 
     companion object {
         private const val JSON_MIME = "application/json; charset=utf-8"
+        private const val HTML_MIME = "text/html; charset=utf-8"
         private const val MAX_BODY_BYTES = 256 * 1024
         private const val DEFAULT_PAGE_SIZE = 50
         private const val MAX_PAGE_SIZE = 200

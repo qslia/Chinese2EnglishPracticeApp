@@ -109,13 +109,15 @@ app/src/main/
 
 ## 网页管理 API
 
-内置服务绑定到手机的 Wi-Fi IPv4 地址，并在 `8080`–`8089` 中选择第一个可用端口。启动后应用会显示完整网址（包含 `?token=<token>`）；token 使用 `SecureRandom` 生成一次，并保存在应用私有的 `SharedPreferences` 中。
+内置服务绑定到手机的 Wi-Fi IPv4 地址，并在 `8090`–`8099` 中选择第一个可用端口。启动后应用会显示完整网址（包含 `?token=<token>`）；token 使用 `SecureRandom` 生成一次，并保存在应用私有的 `SharedPreferences` 中。
 
-所有请求都必须包含 `?token=<token>`。
+所有 `/api/*` 请求仍需携带 `?token=<token>`。在手机的网页管理界面中还可以设置账号和密码（快捷访问登录），保存后会显示不带 token 的快捷链接；浏览器打开不带 token 的 `/` 时会显示中英文登录页，登录成功后跳转到带 token 的地址。
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| `GET` | `/` | 网页管理页面（HTML/CSS/JS） |
+| `GET` | `/` | 携带有效 `?token=<token>` 时返回网页管理页面，否则返回登录页 |
+| `GET` | `/login` | 登录页（`Accept-Language: zh*` 显示中文，否则英文） |
+| `POST` | `/login` | 表单登录（`username`、`password`），成功后 `302` 跳转到 `/?token=<token>` |
 | `GET` | `/api/translations` | 按 `id` 顺序返回全部句子的 JSON 数组；携带 `page`、`pageSize` 和/或 `sort=asc\|desc` 时返回分页对象 `{items,total,page,pageSize,totalPages,sort}` |
 | `POST` | `/api/translations` | 添加一条 `{ "chinese", "english", "importDate" }`，或批量 `{ "entries": [{ "chinese", "english" }], "importDate" }` |
 | `PUT` | `/api/translations/{id}` | 更新 `{ "chinese", "english", "importDate" }` |
@@ -138,7 +140,7 @@ app/src/main/
 - 批量添加会先校验每一条，然后在同一个 SQLite 事务中全部插入；批量响应会包含 `"count"`。
 - `chinese` 和 `english` 不能包含换行或 `|`。
 - 输入无效时返回 `400` 和 `{ "success": false, "error": "..." }`（例如 `第2行：英文不能为空`）。
-- 编号不存在返回 `404`；缺少 token 或 token 错误返回 `401`；未知路径返回 `404`。
+- 编号不存在返回 `404`；`/api/*` 缺少 token 或 token 错误返回 JSON `401 { "success": false, "error": "Invalid token" }`；其他受保护路径返回纯文本 `401 Unauthorized`；未知路径返回 `404`。
 
 ## 技术栈
 
@@ -231,7 +233,7 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 - **页面打不开**：确认手机和电脑连接同一 Wi-Fi/热点，并且路由器未开启客户端隔离（AP 隔离）。
 - **返回 `401`**：网址缺少 token 或 token 已过期/不正确；请从手机页面重新复制网址。
-- **启动失败**：手机可能未连接 Wi-Fi/热点，或 `8080`–`8089` 端口全部被占用。
+- **启动失败**：手机可能未连接 Wi-Fi/热点，或 `8090`–`8099` 端口全部被占用。
 - **后台服务被停止**：部分手机厂商会激进清理后台应用；如有需要，请为本应用允许后台运行/关闭电池限制。
 - **应用里看不到修改**：离开当前页面再返回，应用会在 `onResume` 时从 SQLite 重新加载。
 

@@ -18,6 +18,8 @@ object WebAdminServerManager {
 
     private const val PREFS_NAME = "web_admin_prefs"
     private const val KEY_TOKEN = "token"
+    private const val KEY_EASY_USERNAME = "easy_username"
+    private const val KEY_EASY_PASSWORD = "easy_password"
     private const val HTML_ASSET = "web_admin.html"
     private const val PORT_START = 8090
     private const val PORT_COUNT = 10
@@ -37,7 +39,38 @@ object WebAdminServerManager {
 
     fun currentUrl(): String? = serverUrl
 
+    fun currentEasyLink(): String? = serverUrl?.substringBefore('?')
+
     fun lastError(): String? = lastError
+
+    fun getEasyCredentials(context: Context): Pair<String, String>? {
+        val prefs = context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val username = prefs.getString(KEY_EASY_USERNAME, null) ?: return null
+        val password = prefs.getString(KEY_EASY_PASSWORD, null) ?: return null
+        val trimmedUsername = username.trim()
+        if (trimmedUsername.isEmpty() || password.isBlank()) {
+            return null
+        }
+        return trimmedUsername to password
+    }
+
+    fun hasEasyCredentials(context: Context): Boolean =
+        getEasyCredentials(context) != null
+
+    fun saveEasyCredentials(context: Context, username: String, password: String): Boolean {
+        val trimmedUsername = username.trim()
+        if (trimmedUsername.isEmpty() || password.isBlank()) {
+            return false
+        }
+        context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_EASY_USERNAME, trimmedUsername)
+            .putString(KEY_EASY_PASSWORD, password)
+            .apply()
+        return true
+    }
 
     fun start(context: Context): Boolean {
         val appContext = context.applicationContext
@@ -61,6 +94,7 @@ object WebAdminServerManager {
                     val candidate = WebAdminServer(ip, port, dbHelper, token, html) {
                         notifyDataChanged(appContext)
                     }
+                    candidate.easyCredentialsProvider = { getEasyCredentials(appContext) }
                     try {
                         candidate.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
                         server = candidate
@@ -74,7 +108,7 @@ object WebAdminServerManager {
                 }
                 dbHelper.close()
                 throw IllegalStateException(
-                    "端口 $PORT_START-${PORT_START + PORT_COUNT - 1} 均被占用",
+                    "Ports $PORT_START-${PORT_START + PORT_COUNT - 1} are all in use",
                     lastFailure,
                 )
             } catch (e: Exception) {

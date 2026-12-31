@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
@@ -26,6 +27,12 @@ class WebAdminActivity : AppCompatActivity() {
     private lateinit var copyButton: Button
     private lateinit var toggleButton: Button
     private lateinit var errorTextView: TextView
+    private lateinit var usernameEditText: EditText
+    private lateinit var passwordEditText: EditText
+    private lateinit var saveCredentialsButton: Button
+    private lateinit var easyLinkLabelTextView: TextView
+    private lateinit var easyLinkTextView: TextView
+    private lateinit var copyEasyLinkButton: Button
     private var pendingStart = false
 
     private val notificationPermissionLauncher =
@@ -47,6 +54,7 @@ class WebAdminActivity : AppCompatActivity() {
         applyEdgeToEdgeInsets(
             root = findViewById(R.id.webAdminRoot),
             header = findViewById(R.id.headerBar),
+            handleIme = true,
         )
 
         statusTextView = findViewById(R.id.statusTextView)
@@ -54,6 +62,17 @@ class WebAdminActivity : AppCompatActivity() {
         copyButton = findViewById(R.id.copyButton)
         toggleButton = findViewById(R.id.toggleButton)
         errorTextView = findViewById(R.id.errorTextView)
+        usernameEditText = findViewById(R.id.usernameEditText)
+        passwordEditText = findViewById(R.id.passwordEditText)
+        saveCredentialsButton = findViewById(R.id.saveCredentialsButton)
+        easyLinkLabelTextView = findViewById(R.id.easyLinkLabelTextView)
+        easyLinkTextView = findViewById(R.id.easyLinkTextView)
+        copyEasyLinkButton = findViewById(R.id.copyEasyLinkButton)
+
+        WebAdminServerManager.getEasyCredentials(this)?.let { (username, password) ->
+            usernameEditText.setText(username)
+            passwordEditText.setText(password)
+        }
 
         findViewById<ImageButton>(R.id.backButton).setOnClickListener { finish() }
         copyButton.setOnClickListener {
@@ -61,6 +80,15 @@ class WebAdminActivity : AppCompatActivity() {
             val clipboard = getSystemService(ClipboardManager::class.java)
             clipboard?.setPrimaryClip(ClipData.newPlainText(getString(R.string.web_admin), url))
             Toast.makeText(this, R.string.web_admin_copied, Toast.LENGTH_SHORT).show()
+        }
+        copyEasyLinkButton.setOnClickListener {
+            val easyLink = WebAdminServerManager.currentEasyLink() ?: return@setOnClickListener
+            val clipboard = getSystemService(ClipboardManager::class.java)
+            clipboard?.setPrimaryClip(ClipData.newPlainText(getString(R.string.web_admin), easyLink))
+            Toast.makeText(this, R.string.web_admin_easy_link_copied, Toast.LENGTH_SHORT).show()
+        }
+        saveCredentialsButton.setOnClickListener {
+            saveCredentials(showFeedback = true)
         }
         toggleButton.setOnClickListener {
             if (WebAdminServerManager.isRunning()) {
@@ -102,14 +130,34 @@ class WebAdminActivity : AppCompatActivity() {
     }
 
     private fun startWebService() {
+        saveCredentials(showFeedback = false)
         pendingStart = true
         WebAdminService.start(this)
         refreshUi()
     }
 
+    private fun saveCredentials(showFeedback: Boolean): Boolean {
+        val saved = WebAdminServerManager.saveEasyCredentials(
+            this,
+            usernameEditText.text.toString(),
+            passwordEditText.text.toString(),
+        )
+        if (saved) {
+            if (showFeedback) {
+                Toast.makeText(this, R.string.web_admin_credentials_saved, Toast.LENGTH_SHORT).show()
+            }
+            refreshUi()
+        } else if (showFeedback) {
+            Toast.makeText(this, R.string.web_admin_credentials_required, Toast.LENGTH_SHORT).show()
+        }
+        return saved
+    }
+
     private fun refreshUi() {
         val running = WebAdminServerManager.isRunning()
         val url = WebAdminServerManager.currentUrl()
+        val easyLink = if (running) WebAdminServerManager.currentEasyLink() else null
+        val hasCredentials = WebAdminServerManager.hasEasyCredentials(this)
         val error = WebAdminServerManager.lastError()
 
         statusTextView.setText(
@@ -126,6 +174,16 @@ class WebAdminActivity : AppCompatActivity() {
         } else {
             urlTextView.visibility = View.GONE
             copyButton.visibility = View.GONE
+        }
+        if (hasCredentials && !easyLink.isNullOrEmpty()) {
+            easyLinkLabelTextView.visibility = View.VISIBLE
+            easyLinkTextView.text = easyLink
+            easyLinkTextView.visibility = View.VISIBLE
+            copyEasyLinkButton.visibility = View.VISIBLE
+        } else {
+            easyLinkLabelTextView.visibility = View.GONE
+            easyLinkTextView.visibility = View.GONE
+            copyEasyLinkButton.visibility = View.GONE
         }
         toggleButton.setText(
             if (running) R.string.web_admin_stop else R.string.web_admin_start

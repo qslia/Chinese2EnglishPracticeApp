@@ -109,13 +109,15 @@ Unit tests live in `app/src/test/java/com/example/translationpractice/` (`Transl
 
 ## Web Admin API
 
-The embedded server binds to the phone's Wi-Fi IPv4 address on the first free port from `8080` to `8089`. The full URL (including `?token=<token>`) is shown in the app after starting the service; the token is generated once with `SecureRandom` and stored in the app's private `SharedPreferences`.
+The embedded server binds to the phone's Wi-Fi IPv4 address on the first free port from `8090` to `8099`. The full URL (including `?token=<token>`) is shown in the app after starting the service; the token is generated once with `SecureRandom` and stored in the app's private `SharedPreferences`.
 
-Every request must include `?token=<token>`.
+All `/api/*` requests require `?token=<token>`. On the phone's Web Admin screen you can also save a username and password ("Easy link login"); the token-free easy link (base URL only) is then shown, and opening `/` without a token serves a bilingual login page that redirects to the tokenized URL after a successful `POST /login`.
 
 | Method | Path | Description |
 | --- | --- | --- |
-| `GET` | `/` | Web admin page (HTML/CSS/JS) |
+| `GET` | `/` | Web admin page when `?token=<token>` is valid; otherwise the login page |
+| `GET` | `/login` | Login page (also accepts `Accept-Language: zh*` for Chinese) |
+| `POST` | `/login` | Form login with `username` and `password`; redirects `302` to `/?token=<token>` on success |
 | `GET` | `/api/translations` | List all entries as a JSON array, ordered by `id`; with `page`, `pageSize`, and/or `sort=asc\|desc` returns a paged object `{items,total,page,pageSize,totalPages,sort}` |
 | `POST` | `/api/translations` | Add one `{ "chinese", "english", "importDate" }` or a batch `{ "entries": [{ "chinese", "english" }], "importDate" }` |
 | `PUT` | `/api/translations/{id}` | Update `{ "chinese", "english", "importDate" }` |
@@ -138,7 +140,7 @@ Behavior and errors:
 - Batch adds validate every entry first and insert all entries in one SQLite transaction; a batch response includes `"count"`.
 - `chinese` and `english` cannot contain newlines or `|`.
 - Invalid input returns `400` with `{ "success": false, "error": "..." }` (for example `第2行：英文不能为空`).
-- Missing IDs return `404`; missing or wrong token returns `401`; unknown routes return `404`.
+- Missing IDs return `404`; missing or wrong token on `/api/*` returns JSON `401 { "success": false, "error": "Invalid token" }`; other protected paths return plain-text `401 Unauthorized`; unknown routes return `404`.
 
 ## Tech Stack
 
@@ -231,7 +233,7 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 - **Page does not open**: make sure the phone and computer are on the same Wi-Fi/hotspot and the router does not enable client isolation (AP isolation).
 - **`401` response**: the URL is missing the token or has an outdated token; copy the URL again from the phone screen.
-- **Start fails**: the phone may not be connected to Wi-Fi/hotspot, or ports `8080`–`8089` may all be occupied.
+- **Start fails**: the phone may not be connected to Wi-Fi/hotspot, or ports `8090`–`8099` may all be occupied.
 - **Service stops in the background**: some phone manufacturers aggressively kill background apps; allow background activity/battery for this app if needed.
 - **Changes not visible in the app**: leave and return to the app screen; it reloads entries from SQLite on resume.
 
