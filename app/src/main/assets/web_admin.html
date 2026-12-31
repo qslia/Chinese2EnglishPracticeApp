@@ -211,6 +211,15 @@
         width: 100%;
         min-width: 120px;
     }
+    textarea.cell-edit-input {
+        display: block;
+        min-height: 40px;
+        max-height: none;
+        padding: 8px 10px;
+        line-height: 1.5;
+        overflow-y: hidden;
+        resize: none;
+    }
     .empty {
         padding: 28px 0;
         text-align: center;
@@ -413,13 +422,30 @@
         return data;
     }
 
-    function createInput(value, type, onInput) {
-        var input = document.createElement('input');
-        input.type = type;
-        input.className = 'cell-edit-input';
-        input.value = value || '';
-        input.addEventListener('input', onInput);
-        return input;
+    function resizeTextarea(textarea) {
+        textarea.style.height = 'auto';
+        var borderHeight = textarea.offsetHeight - textarea.clientHeight;
+        textarea.style.height = (textarea.scrollHeight + borderHeight) + 'px';
+    }
+
+    function resizeEditTextareas() {
+        var textareas = tbody.querySelectorAll('textarea.cell-edit-input');
+        for (var i = 0; i < textareas.length; i++) {
+            resizeTextarea(textareas[i]);
+        }
+    }
+
+    function createEditor(value, onInput) {
+        var textarea = document.createElement('textarea');
+        textarea.className = 'cell-edit-input';
+        textarea.rows = 1;
+        textarea.value = value || '';
+        textarea.spellcheck = false;
+        textarea.addEventListener('input', function (ev) {
+            onInput(ev);
+            resizeTextarea(textarea);
+        });
+        return textarea;
     }
 
     function startEdit(entry) {
@@ -500,13 +526,13 @@
             tr.appendChild(tdDate);
 
             var tdChinese = document.createElement('td');
-            tdChinese.appendChild(createInput(editDraft.chinese, 'text', function (ev) {
+            tdChinese.appendChild(createEditor(editDraft.chinese, function (ev) {
                 editDraft.chinese = ev.target.value;
             }));
             tr.appendChild(tdChinese);
 
             var tdEnglish = document.createElement('td');
-            tdEnglish.appendChild(createInput(editDraft.english, 'text', function (ev) {
+            tdEnglish.appendChild(createEditor(editDraft.english, function (ev) {
                 editDraft.english = ev.target.value;
             }));
             tr.appendChild(tdEnglish);
@@ -597,6 +623,7 @@
         entries.forEach(function (entry) {
             tbody.appendChild(buildRow(entry));
         });
+        resizeEditTextareas();
         empty.hidden = totalEntries > 0;
         count.textContent = '共 ' + totalEntries + ' 条';
         updatePagination();
@@ -759,6 +786,8 @@
             addButton.disabled = false;
         }
     });
+
+    window.addEventListener('resize', resizeEditTextareas);
 
     addDateDisplay.textContent = todayString();
     updateSortButton();
