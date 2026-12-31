@@ -185,7 +185,7 @@ class WebAdminServer(
 
     private fun loginPageHtml(chinese: Boolean, configured: Boolean, error: String?): String {
         val lang = if (chinese) "zh-CN" else "en"
-        val title = if (chinese) "粘贴工具 · 登录" else "Paste Tool · Login"
+        val title = if (chinese) "翻译练习 · 登录" else "TranslationPractice · Login"
         val notEnabledMessage = if (chinese) {
             "尚未启用快捷访问。请先在手机的网页管理中设置账号和密码。"
         } else {
