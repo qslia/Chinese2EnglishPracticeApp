@@ -20,12 +20,12 @@
 
 ## 下载与安装
 
-- 从 [GitHub Releases](https://github.com/qslia/Chinese2EnglishPracticeApp/releases/latest) 下载最新的已签名 APK（例如 `TranslationPractice-v1.2.5.apk`）。
+- 从 [GitHub Releases](https://github.com/qslia/Chinese2EnglishPracticeApp/releases/latest) 下载最新的已签名 APK（例如 `TranslationPractice-v1.2.6.apk`）。
 - 将 APK 复制到 Android 7.0 及以上版本的手机，按提示允许“安装未知来源应用”后直接安装，无需自行编译。
 - 也可以通过 adb 覆盖安装：
 
   ```powershell
-  adb install -r TranslationPractice-v1.2.5.apk
+  adb install -r TranslationPractice-v1.2.6.apk
   ```
 
 ## 功能
